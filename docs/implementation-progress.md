@@ -11,3 +11,9 @@
 ## Iterations
 
 Pending tasks and their prerequisites are listed in the implementation plan. Commit subjects include task IDs so a future session can find the implementation commits with `git log --oneline`.
+
+### ARCH-01
+
+- Added immutable input sets with exact case-sensitive paths and a registry that prioritizes signatures over extension hints. A probe may identify selected companion paths. Unselected references can be handled by format adapters as partial results.
+- Common report fields are `format`, `metadataEntries`, optional `tensors` and `graph`, `capabilities`, `status`, and `warnings`. GGUF and ONNX keep their native fields. ONNX decoding still reads the entire model as before. Browser integration is scheduled for UX-01.
+- All 25 tests and production build passed. Commit subject is `ARCH-01 Add shared model parser foundation`.
