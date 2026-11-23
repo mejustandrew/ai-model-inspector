@@ -65,7 +65,7 @@ function checkDuplicateKeys(json, label) {
   }
 }
 
-function readJson(bytes, label) {
+export function readJson(bytes, label) {
   let json;
   try {
     json = decoder.decode(bytes);
@@ -85,7 +85,7 @@ function readJson(bytes, label) {
   return value;
 }
 
-function metadataEntries(metadata, path) {
+export function metadataEntries(metadata, path) {
   return Object.entries(metadata).map(([key, value]) => ({
     key,
     value,
@@ -109,7 +109,7 @@ function matchesByteLength(shape, bits, byteLength) {
   return actualBits === expectedBits;
 }
 
-async function readHeader(file, path, prefix) {
+export async function readHeader(file, path, prefix) {
   const label = 'SafeTensors header in ' + path;
   if (file.size < PREFIX_BYTES) {
     throw new Error(label + ' has a truncated length prefix.');
@@ -191,7 +191,7 @@ function resolveShardPath(reference, indexPath) {
   return path;
 }
 
-async function readIndex({ file, path }) {
+export async function readIndex({ file, path }) {
   const label = 'SafeTensors index ' + path;
   // An index contains only metadata. Apply the same read bound as for headers.
   if (file.size > MAX_HEADER_BYTES) {
@@ -221,7 +221,7 @@ async function readIndex({ file, path }) {
   return { metadata, shards };
 }
 
-async function inspectIndex({ primary, entries }, { metadata, shards }) {
+export async function inspectIndex({ primary, entries }, { metadata, shards }) {
   const available = new Map(entries.map((entry) => [entry.path, entry]));
   const warnings = [];
   const tensors = [];

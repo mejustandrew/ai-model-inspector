@@ -1,12 +1,13 @@
 import { parseGguf } from './ggufParser.js';
+import { mlxAndSafetensorsParser } from './mlxParser.js';
 import { createInputGroup } from './modelInput.js';
 import { createModelReport } from './modelReport.js';
 import { parseOnnx } from './onnxParser.js';
-import { safetensorsParser } from './safetensorsParser.js';
 
 /**
  * Probes receive a primary entry and the selection. A match declares its
  * confidence ('signature' or 'extension') and any selected companionPaths.
+ * A shared container adapter may refine its detected format in the match.
  * Probes can share small prefix reads and pass parsed metadata to their parser.
  * Parsers receive the resulting group and can look up further referenced
  * artifacts within the selection after reading the primary.
@@ -33,7 +34,7 @@ export function createParserRegistry(parsers) {
     const signatureMatches = matches.filter(({ match }) => match.confidence === 'signature');
     const candidates = signatureMatches.length ? signatureMatches : matches;
     if (candidates.length > 1) {
-      const formats = candidates.map(({ parser }) => parser.format).join(', ');
+      const formats = candidates.map(({ parser, match }) => match.format ?? parser.format).join(', ');
       throw new Error(`Ambiguous model format for ${group.primary.path}: ${formats}`);
     }
     if (candidates.length === 0) {
@@ -46,7 +47,7 @@ export function createParserRegistry(parsers) {
       : group;
 
     return {
-      format: parser.format,
+      format: match.format ?? parser.format,
       confidence: match.confidence,
       group: detectedGroup,
       inspect: () => parser.parse(detectedGroup, inputSet, match.data),
@@ -106,4 +107,4 @@ const onnxParser = {
   },
 };
 
-export const modelParserRegistry = createParserRegistry([ggufParser, onnxParser, safetensorsParser]);
+export const modelParserRegistry = createParserRegistry([ggufParser, onnxParser, mlxAndSafetensorsParser]);

@@ -166,3 +166,122 @@ test('rejects invalid shard references and reports inconsistent aggregate size',
   assert.equal(report.status, 'partial');
   assert.equal(report.warnings[0].code, 'safetensors.total_size_mismatch');
 });
+
+test('MLX config, index and marked shard recognize the same local repository', async () => {
+  const configPath = 'Repo/config.json';
+  const indexPath = 'Repo/model.safetensors.index.json';
+  const firstPath = 'Repo/model-00001-of-00002.safetensors';
+  const secondPath = 'Repo/sub/chunk.bin';
+  const config = { model_type: 'llama', quantization: { bits: 4, group_size: 64 }, model_file: 'custom.py' };
+  const first = model({ __metadata__: { format: 'mlx' }, weight: tensor() }, 4).file;
+  const second = model({ __metadata__: { format: 'mlx' }, bias: tensor() }, 4).file;
+  const set = createInputSet([
+    { path: configPath, file: new File([JSON.stringify(config)], 'config.json') },
+    { path: indexPath, file: index({ weight: firstPath.slice(5), bias: 'sub/chunk.bin' }, { total_size: 8 }) },
+    { path: firstPath, file: first },
+    { path: secondPath, file: second },
+    { path: 'Repo/custom.py', file: new File(['raise RuntimeError()'], 'custom.py') },
+    { path: 'Other/model.safetensors', file: first },
+  ]);
+  for (const primary of [configPath, indexPath, firstPath]) {
+    const detected = await modelParserRegistry.detect(set, primary);
+    assert.equal(detected.format, 'mlx');
+    assert.equal(detected.confidence, 'signature');
+    assert.deepEqual(new Set(detected.group.entries.map(({ path }) => path)),
+      new Set([configPath, indexPath, firstPath, secondPath]));
+    const report = await detected.inspect();
+    assert.equal(report.format, 'mlx');
+    assert.equal(report.status, 'complete');
+    assert.deepEqual(report.config, config);
+    assert.deepEqual(report.tensors.map(({ name, path }) => [name, path]), [
+      ['weight', firstPath], ['bias', secondPath],
+    ]);
+    assert.deepEqual(report.metadataEntries.find(({ key }) => key === 'quantization'), {
+      key: 'quantization', value: config.quantization, valueTypeName: 'object', path: configPath,
+    });
+  }
+});
+
+test('MLX model-shaped config alone is uncertain and generic folder configs do not compete', async () => {
+  const config = new File(['{"model_type":"llama","quantization":{"bits":4}}'], 'config.json');
+  const detected = await modelParserRegistry.detect(createInputSet([config]));
+  assert.equal(detected.confidence, 'extension');
+  const report = await detected.inspect();
+  assert.equal(report.format, 'mlx');
+  assert.equal(report.status, 'partial');
+  assert.equal(report.capabilities.tensors, false);
+  assert.equal(report.warnings[0].code, 'mlx.unconfirmed');
+
+  for (const metadata of [{ format: 'pt' }, {}]) {
+    const { file } = model({ __metadata__: metadata, weight: tensor() }, 4);
+    const modelIndex = index({ weight: file.name }, { format: 'mlx', total_size: 4 });
+    const inputs = createInputSet([config, modelIndex, file]);
+    assert.equal(await modelParserRegistry.detect(inputs, config.name), null);
+    assert.equal((await modelParserRegistry.inspect(inputs, file.name)).format, 'safetensors');
+    assert.equal((await modelParserRegistry.inspect(inputs, modelIndex.name)).format, 'safetensors');
+  }
+  const modelIndex = index({ weight: 'model.safetensors' }, { format: 'mlx', total_size: 4 });
+  const withoutShards = createInputSet([config, modelIndex]);
+  assert.equal(await modelParserRegistry.detect(withoutShards, config.name), null);
+  const incomplete = await modelParserRegistry.inspect(withoutShards, modelIndex.name);
+  assert.equal(incomplete.format, 'safetensors');
+  assert.equal(incomplete.status, 'partial');
+  assert.equal(incomplete.warnings[0].code, 'safetensors.missing_shard');
+
+  assert.equal(await modelParserRegistry.detect(createInputSet([new File(['{}'], 'config.json')])), null);
+});
+
+test('MLX keeps verified tensors when selected repository files are missing or invalid', async () => {
+  const file = model({ __metadata__: { format: 'mlx' }, weight: tensor() }, 4, 'model-00001-of-00002.safetensors').file;
+  const missing = 'model-00002-of-00002.safetensors';
+  const modelIndex = index({ weight: file.name, missing });
+  const config = new File(['{"model_type":"llama","model_type":"other"}'], 'config.json');
+
+  const withoutIndex = await modelParserRegistry.inspect(createInputSet([file, config]), config.name);
+  assert.deepEqual(withoutIndex.warnings.map(({ code }) => code), ['mlx.missing_index', 'mlx.invalid_config']);
+  assert.equal(withoutIndex.status, 'partial');
+  assert.equal(withoutIndex.tensors[0].name, 'weight');
+
+  const withoutConfig = await modelParserRegistry.inspect(createInputSet([modelIndex, file]), modelIndex.name);
+  assert.deepEqual(withoutConfig.warnings.map(({ code, path }) => [code, path]), [
+    ['safetensors.missing_shard', missing], ['mlx.missing_config', config.name],
+  ]);
+  assert.equal(withoutConfig.status, 'partial');
+  assert.equal(withoutConfig.tensors[0].name, 'weight');
+
+  const invalidIndex = new File(['malformed'], modelIndex.name);
+  const fallback = await modelParserRegistry.inspect(createInputSet([invalidIndex, file]), invalidIndex.name);
+  assert.equal(fallback.format, 'mlx');
+  assert.equal(fallback.status, 'partial');
+  assert.equal(fallback.tensors[0].name, 'weight');
+  assert.equal(fallback.warnings[0].code, 'mlx.invalid_index');
+});
+
+test('MLX confirms a standalone model and qualifies an unlinked marked SafeTensors file', async () => {
+  const config = new File(['{"model_type":"llama"}'], 'config.json');
+  const header = { __metadata__: { format: 'mlx' }, weight: tensor() };
+  const standalone = model(header, 4).file;
+  const renamed = model(header, 4, 'renamed.onnx').file;
+  const report = await modelParserRegistry.inspect(createInputSet([config, standalone]), config.name);
+  assert.equal(report.status, 'complete');
+
+  const unlinked = await modelParserRegistry.inspect(createInputSet([renamed]));
+  assert.equal(unlinked.format, 'mlx');
+  assert.equal(unlinked.status, 'partial');
+  assert.equal(unlinked.warnings[0].code, 'mlx.unlinked_weights');
+  assert.equal(unlinked.tensors[0].name, 'weight');
+});
+
+test('MLX warns when an indexed shard has conflicting format metadata', async () => {
+  const config = new File(['{"model_type":"llama"}'], 'config.json');
+  const first = model({ __metadata__: { format: 'mlx' }, weight: tensor() }, 4, 'first.safetensors').file;
+  const second = model({ __metadata__: { format: 'pt' }, bias: tensor() }, 4, 'second.safetensors').file;
+  const modelIndex = index({ weight: first.name, bias: second.name });
+  const report = await modelParserRegistry.inspect(createInputSet([config, modelIndex, first, second]), modelIndex.name);
+  assert.equal(report.format, 'mlx');
+  assert.equal(report.status, 'partial');
+  assert.deepEqual(report.tensors.map(({ name }) => name), ['weight', 'bias']);
+  assert.deepEqual(report.warnings.map(({ code, path }) => [code, path]), [
+    ['mlx.conflicting_weight_format', second.name],
+  ]);
+});

@@ -24,3 +24,9 @@ Pending tasks and their prerequisites are listed in the implementation plan. Com
 - Registry probes share small prefix reads and pass parsed metadata to the selected parser. Selection should detect named indexes before their candidate shards and suppress paths claimed by a detected bundle.
 - Header reads respect the reference reader's 100 MB format limit, also used for JSON indexes. A renamed metadata-only file requires a filename hint. Browser integration is pending.
 - All 33 tests passed. Architecture commit `f5628be`. Commit subject is `FORMAT-01 Inspect SafeTensors models and shards`.
+
+### FORMAT-02
+
+- MLX classification uses the exporter marker in a validated tensor header, then groups a same-directory `config.json`, canonical index, and referenced weights. A config selected by itself can show metadata as uncertain. Generic configs do not compete with ordinary SafeTensors in folder selections.
+- SafeTensors and MLX share a probe and parsed descriptors. The registry allows that adapter to refine the detected format. Within one selection an MLX repository lookup is reused by its artifacts.
+- All 37 tests passed. SafeTensors commit `e6a7c88`. Commit subject is `FORMAT-02 Recognize local MLX repositories`.
