@@ -3,21 +3,9 @@ import { File } from 'node:buffer';
 import test from 'node:test';
 import { createInputSet } from '../src/modelInput.js';
 import { modelParserRegistry } from '../src/modelParserRegistry.js';
+import { graphBytes as fixtureBytes } from './fixtures/tflite.js';
 
-// Schema-v3 test graph serialized with the reference FlatBuffers builder.
-// The final 64 KiB of zero-filled constant tensor data is appended separately.
-const graphBytes = Buffer.from([
-  'CAAAAFRGTDO6////tAEAAJgBAAAMAAAAXAEAAAMAAAACAAAAOAAAABQAAAAAAA4ACAAAAAAA',
-  'AAAAAAQADgAAAAQAAAAFAAAAb3RoZXIADgAYABQAEAAMAAgABAAOAAAAFAAAABwAAABoAAAA',
-  'bAAAAHAAAAAEAAAAbWFpbgAAAAACAAAAMAAAABAAAAAAAAoAEgAMAAgABAAKAAAANAAAADgA',
-  'AAABAAAAAAAKAAwAAAAIAAQACgAAABgAAAAEAAAAAwAAAAAAAAABAAAA/////wEAAAACAAAA',
-  'AQAAAAAAAAADAAAAWAAAADAAAAAcAAAAAAAWAAYAAAAAAAAAAAAAAAAAAAAAAAUAFgAAAAAB',
-  'CgAOAAgAAAAEAAoAAAABAAAAQAAAAAAAFgAYABQAEwAAAAwAAAAAAAAACAAHABYAAAAAAAAB',
-  'EAAAACQAAAAAAAAJEAAAAAIAAAD/////AwAAAAIAAAABAAAAAwAAAAMAAAB4zrEAAgAAACgA',
-  'AAAQAAAADAAOAA0AAAAIAAQADAAAAIIAAAACAAAAAH8GAAgABwAGAAAAAAAAAxEAAABJbnNw',
-  'ZWN0aW9uIHNhbXBsZQAAAAIAAAAMAAAAFAAAAAQABgAEAAAAAAAGAAgABAAGAAAABAAAAAAA',
-  'AQA=',
-].join(''), 'base64');
+const graphBytes = Buffer.from(fixtureBytes);
 const weights = Buffer.alloc(64 * 1024);
 
 function inspect(bytes, name = 'graph.tflite') {

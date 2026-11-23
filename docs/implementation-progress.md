@@ -56,3 +56,8 @@ Pending tasks and their prerequisites are listed in the implementation plan. Com
 
 - Homepage resolves standalone models and local bundles, retains exact relative paths, and rejects conflicting companion claims. Folder picker and folder drag support depend on browser APIs. Selection tokens cover traversals and parser awaits. Legacy comparison, replacement, file hashing, and JSON remain available.
 - Generic single reports expose format, status, warnings and metadata. All 62 tests, production build, and five Chrome selection tests passed (`/test/modelSelection.html` through Vite dev). Core ML commit `6490339`. Commit subject is `UX-01 Connect local files and folders to the parser registry`.
+
+### UX-02
+
+- Shared reports show format-aware Overview, metadata, paged tensor/array descriptors, supported graph structure, and declared Core ML interfaces. Same-format comparisons use common observable sections, exclude source paths from structural equality, and show partial coverage warnings. Legacy GGUF estimates and ONNX graph/trace remain available.
+- All 62 tests, ten Chrome smoke tests (including keyboard/focus and narrow table overflow), and production build passed. Selection commit `b767468`. Commit subject is `UX-02 Present unified format-aware model reports`.

@@ -1,6 +1,10 @@
 import './style.css';
 import { readDroppedFiles, resolveModelSelection } from './modelSelection.js';
 import {
+  canCompareReport, comparableValuesEqual, getComparisonRecords, getOverviewFields, getReportTables,
+  hasSharedComparisonEntries,
+} from './reportPresentation.js';
+import {
   estimateInferenceResources,
   getDefaultInferenceSettings,
   getGgufQuantizationRequirements,
@@ -65,7 +69,7 @@ app.innerHTML = `
             X
           </button>
           <span class="dropzone-title">Drop model files here</span>
-          <span class="dropzone-guidance" id="dropzone-guidance">Select a model and any companion files, or two GGUF or two ONNX files to compare.</span>
+          <span class="dropzone-guidance" id="dropzone-guidance">Select a model and any companion files, or two models of the same format to compare.</span>
           <span class="dropzone-button" aria-hidden="true">Choose files</span>
           <div class="dropzone-selection hidden" id="dropzone-selection">
             <span class="dropzone-file mono" id="dropzone-file"></span>
@@ -73,7 +77,7 @@ app.innerHTML = `
           <span class="dropzone-copy">The files never leave your device.</span>
         </label>
         <label class="dropzone compare-dropzone hidden" for="compare-file-input" id="compare-dropzone">
-          <input id="compare-file-input" type="file" aria-label="Choose comparison model" />
+          <input id="compare-file-input" type="file" aria-label="Choose comparison model files" multiple />
           <button class="dropzone-remove hidden" id="compare-dropzone-remove" type="button" aria-label="Remove second model">
             X
           </button>
@@ -82,7 +86,7 @@ app.innerHTML = `
           <div class="dropzone-selection hidden" id="compare-dropzone-selection">
             <span class="dropzone-file mono" id="compare-dropzone-file"></span>
           </div>
-          <span class="dropzone-copy">Choose another file of the same format.</span>
+          <span class="dropzone-copy">Choose another model of the same format and any companion files.</span>
         </label>
       </div>
       <div class="upload-feedback">
@@ -136,8 +140,7 @@ app.innerHTML = `
     <section class="panel hidden collapsible-panel" id="summary-panel" data-collapsed="false">
       <div class="panel-head">
         <div>
-          <h2>Summary</h2>
-          <p>Quick model details at a glance.</p>
+          <h2>Overview</h2>
         </div>
         <div class="panel-actions">
           <button
@@ -232,6 +235,7 @@ app.innerHTML = `
           <p id="compare-subtitle">Common data first, then entries that differ or exist in only one model.</p>
         </div>
         <div class="panel-actions">
+          <input id="compare-filter" type="search" placeholder="Filter by path or status" aria-label="Filter comparison entries" />
           <button
             class="panel-toggle"
             type="button"
@@ -243,7 +247,11 @@ app.innerHTML = `
       </div>
       <div class="panel-body">
         <div class="summary-grid" id="compare-summary-grid"></div>
-        <div class="metadata-table-wrap">
+        <div id="compare-warnings" class="summary-list hidden">
+          <h3>Inspection warnings</h3>
+          <ul id="compare-warning-list"></ul>
+        </div>
+        <div class="metadata-table-wrap report-table-scroll" tabindex="0" role="region" aria-label="Comparison entries">
           <table class="metadata-table compare-table">
             <thead>
               <tr>
@@ -255,6 +263,7 @@ app.innerHTML = `
             <tbody id="compare-body"></tbody>
           </table>
         </div>
+        <div id="compare-pager"></div>
       </div>
     </section>
 
@@ -265,7 +274,7 @@ app.innerHTML = `
           <p id="metadata-subtitle">Search extracted key-value pairs.</p>
         </div>
         <div class="panel-actions">
-          <input id="metadata-filter" type="search" placeholder="Filter by key or value" />
+          <input id="metadata-filter" type="search" placeholder="Filter by key or value" aria-label="Filter metadata entries" />
           <button id="download-json" type="button">Download JSON</button>
           <button
             class="panel-toggle"
@@ -291,6 +300,40 @@ app.innerHTML = `
         </div>
       </div>
     </section>
+
+    <div id="structured-reports"></div>
+
+    <template id="report-table-template">
+      <section class="panel collapsible-panel" data-collapsed="false">
+        <div class="panel-head">
+          <div>
+            <h2></h2>
+            <p></p>
+          </div>
+          <div class="panel-actions">
+            <input type="search" />
+            <button class="panel-toggle" type="button" data-panel-toggle aria-expanded="true" aria-label="Collapse section"></button>
+          </div>
+        </div>
+        <div class="panel-body">
+          <div class="metadata-table-wrap report-table-scroll" tabindex="0" role="region">
+            <table class="metadata-table report-table">
+              <thead><tr></tr></thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="report-paging"></div>
+        </div>
+      </section>
+    </template>
+
+    <template id="report-pager-template">
+      <div class="report-pager hidden">
+        <button type="button" data-previous>Previous</button>
+        <p role="status"></p>
+        <button type="button" data-next>Next</button>
+      </div>
+    </template>
 
     <section class="panel hidden collapsible-panel" id="graph-io-panel" data-collapsed="false">
       <div class="panel-head">
@@ -369,8 +412,8 @@ app.innerHTML = `
     <section class="panel hidden collapsible-panel" id="detail-panel" data-collapsed="false">
       <div class="panel-head">
         <div>
-          <h2 id="detail-title">Tensor Index</h2>
-          <p id="detail-subtitle">First 25 tensor descriptors from the file.</p>
+          <h2 id="detail-title">Graph Nodes</h2>
+          <p id="detail-subtitle">First 50 nodes from the ONNX graph.</p>
         </div>
         <div class="panel-actions">
           <input
@@ -492,6 +535,10 @@ const compareSummaryGrid = document.querySelector('#compare-summary-grid');
 const compareLeftTitle = document.querySelector('#compare-left-title');
 const compareRightTitle = document.querySelector('#compare-right-title');
 const compareBody = document.querySelector('#compare-body');
+const compareFilter = document.querySelector('#compare-filter');
+const comparePager = document.querySelector('#compare-pager');
+const compareWarnings = document.querySelector('#compare-warnings');
+const compareWarningList = document.querySelector('#compare-warning-list');
 const metadataPanel = document.querySelector('#metadata-panel');
 const metadataTitle = document.querySelector('#metadata-title');
 const metadataSubtitle = document.querySelector('#metadata-subtitle');
@@ -516,6 +563,9 @@ const detailHead = document.querySelector('#detail-head');
 const detailBody = document.querySelector('#detail-body');
 const downloadJsonButton = document.querySelector('#download-json');
 const collapsiblePanels = document.querySelectorAll('.collapsible-panel');
+const structuredReports = document.querySelector('#structured-reports');
+const reportTableTemplate = document.querySelector('#report-table-template');
+const reportPagerTemplate = document.querySelector('#report-pager-template');
 
 let latestResult = null;
 let modelSlots = [null, null];
@@ -864,13 +914,14 @@ function renderResultsNavigation(summaryText) {
   setReportFocus(true);
   const navigationItems = [
     { panel: uploadPanel, label: 'Files' },
-    { panel: summaryPanel, label: 'Summary' },
+    { panel: summaryPanel, label: 'Overview' },
     {
       panel: resourcePanel,
       label: latestResult?.kind === 'gguf' ? 'RAM & quantizations' : 'RAM estimate',
     },
     { panel: comparePanel, label: 'Comparison' },
     { panel: metadataPanel, label: metadataTitle.textContent },
+    ...Array.from(structuredReports.children, (panel) => ({ panel, label: panel.querySelector('h2').textContent })),
     { panel: graphIoPanel, label: 'Inputs & outputs' },
     { panel: dependencyTracePanel, label: 'Dependency trace' },
     { panel: detailPanel, label: detailTitle.textContent },
@@ -894,6 +945,8 @@ function renderResultsNavigation(summaryText) {
         setPanelCollapsed(panel, false);
       }
 
+      panel.tabIndex = -1;
+      panel.focus({ preventScroll: true });
       panel.scrollIntoView({
         behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
           ? 'auto'
@@ -1204,6 +1257,7 @@ function renderSummary(result, { file, path }) {
           ['File size', file.size.toLocaleString()],
         ];
 
+  cards.push(['Inspection', INSPECTION_STATUSES[result.status]]);
   cards.forEach(([label, value]) => {
     summaryGrid.append(createSummaryCard(label, value));
   });
@@ -1451,6 +1505,9 @@ function renderGraphIo(items) {
     graphIoBody.append(row);
   }
 
+  if (!visibleItems.length) {
+    appendEmptyRow(graphIoBody, 3, items.length ? 'No matching entries.' : 'No graph inputs or outputs were declared.');
+  }
   graphIoPanel.classList.remove('hidden');
 }
 
@@ -1759,51 +1816,89 @@ function setDetailTableHeaders(labels) {
   detailHead.append(row);
 }
 
-function renderGgufTensors(tensors) {
-  const filter = detailFilter.value.trim().toLowerCase();
-  detailBody.innerHTML = '';
-  detailTitle.textContent = 'Tensor Index';
-  detailSubtitle.textContent = 'First 25 tensor descriptors from the file.';
-  detailFilter.classList.remove('hidden');
-  detailFilter.setAttribute('aria-label', 'Filter tensor index');
-  setDetailTableHeaders(['Name', 'Dimensions', 'GGML Type', 'Offset']);
+function appendEmptyRow(body, columnCount, message) {
+  const cell = body.insertRow().insertCell();
+  cell.colSpan = columnCount;
+  cell.textContent = message;
+}
 
-  const visibleTensors = tensors.filter((tensor) => {
-    if (!filter) {
-      return true;
-    }
+function connectReportPager(container, renderRows) {
+  const pager = reportPagerTemplate.content.firstElementChild.cloneNode(true);
+  const previous = pager.querySelector('[data-previous]');
+  const next = pager.querySelector('[data-next]');
+  const count = pager.querySelector('[role="status"]');
+  const pageSize = 50;
+  let rows = [];
+  let page = 0;
 
-    return [
-      tensor.name,
-      tensor.dimensions.join(' x ') || 'scalar',
-      String(tensor.ggmlType),
-      String(tensor.offset),
-    ].some((value) => value.toLowerCase().includes(filter));
-  });
-  const preview = visibleTensors.slice(0, 25);
-
-  for (const tensor of preview) {
-    const row = document.createElement('tr');
-
-    const nameCell = document.createElement('td');
-    nameCell.className = 'mono';
-    nameCell.textContent = tensor.name;
-
-    const dimensionsCell = document.createElement('td');
-    dimensionsCell.textContent = tensor.dimensions.join(' x ') || 'scalar';
-
-    const typeCell = document.createElement('td');
-    typeCell.textContent = String(tensor.ggmlType);
-
-    const offsetCell = document.createElement('td');
-    offsetCell.className = 'mono';
-    offsetCell.textContent = tensor.offset;
-
-    row.append(nameCell, dimensionsCell, typeCell, offsetCell);
-    detailBody.append(row);
+  function render() {
+    const start = page * pageSize;
+    const end = Math.min(start + pageSize, rows.length);
+    pager.classList.toggle('hidden', rows.length <= pageSize);
+    previous.setAttribute('aria-disabled', String(page === 0));
+    next.setAttribute('aria-disabled', String(end === rows.length));
+    count.textContent = end ? `Rows ${start + 1}–${end} of ${rows.length.toLocaleString()}` : '';
+    renderRows(rows.slice(start, end));
   }
 
-  detailPanel.classList.remove('hidden');
+  for (const [button, direction] of [[previous, -1], [next, 1]]) {
+    button.addEventListener('click', () => {
+      if (button.getAttribute('aria-disabled') === 'true') return;
+      page += direction;
+      render();
+    });
+  }
+
+  container.replaceChildren(pager);
+  return (matches) => {
+    rows = matches;
+    page = 0;
+    render();
+  };
+}
+
+function renderStructuredReports(result) {
+  for (const { id, title, description, columns, rows, empty } of getReportTables(result)) {
+    const panel = reportTableTemplate.content.firstElementChild.cloneNode(true);
+    panel.id = `${id}-panel`;
+    const heading = panel.querySelector('h2');
+    heading.id = `${id}-heading`;
+    heading.textContent = title;
+    panel.setAttribute('aria-labelledby', heading.id);
+    panel.querySelector('.panel-head p').textContent = description;
+    const filter = panel.querySelector('input');
+    filter.id = `${id}-filter`;
+    filter.placeholder = 'Filter entries';
+    filter.setAttribute('aria-label', `Filter ${title.toLowerCase()}`);
+    const toggle = panel.querySelector('[data-panel-toggle]');
+    toggle.addEventListener('click', () => setPanelCollapsed(panel, panel.dataset.collapsed !== 'true'));
+    const scrollArea = panel.querySelector('.report-table-scroll');
+    scrollArea.setAttribute('aria-label', `${title} table`);
+    const header = panel.querySelector('thead tr');
+    for (const label of columns) {
+      const cell = document.createElement('th');
+      cell.scope = 'col';
+      cell.textContent = label;
+      header.append(cell);
+    }
+    const body = panel.querySelector('tbody');
+    body.id = `${id}-body`;
+    const update = connectReportPager(panel.querySelector('.report-paging'), (pageRows) => {
+      body.replaceChildren();
+      for (const values of pageRows) {
+        const row = body.insertRow();
+        for (const value of values) row.insertCell().textContent = value;
+      }
+      if (!pageRows.length) appendEmptyRow(body, columns.length, rows.length ? 'No matching entries.' : empty);
+    });
+    filter.addEventListener('input', () => {
+      const query = filter.value.trim().toLowerCase();
+      update(query ? rows.filter((row) => row.some((value) => String(value).toLowerCase().includes(query))) : rows);
+    });
+    filter.disabled = rows.length === 0;
+    update(rows);
+    structuredReports.append(panel);
+  }
 }
 
 function renderOnnxNodes(nodes) {
@@ -1846,11 +1941,14 @@ function renderOnnxNodes(nodes) {
     detailBody.append(row);
   }
 
+  if (!preview.length) {
+    appendEmptyRow(detailBody, 4, nodes.length ? 'No matching nodes.' : 'No graph nodes were declared.');
+  }
   detailPanel.classList.remove('hidden');
 }
 
 function addComparableValue(entries, path, value) {
-  entries.set(path, formatValue(value));
+  entries.set(path, value);
 }
 
 function addComparableList(entries, path, values) {
@@ -1859,31 +1957,15 @@ function addComparableList(entries, path, values) {
 
 function flattenComparableData(result, file) {
   const entries = new Map();
-  const resourceEstimate = estimateInferenceResources(result);
-
-  addComparableValue(entries, 'file.name', file.name);
   addComparableValue(entries, 'file.size', file.size);
   addComparableValue(entries, 'format', result.kind.toUpperCase());
-  addComparableValue(
-    entries,
-    'inference.context_tokens',
-    resourceEstimate.contextLength
-  );
-  addComparableValue(
-    entries,
-    'inference.estimated_weight_ram',
-    formatBytes(resourceEstimate.weightsBytes)
-  );
-  addComparableValue(
-    entries,
-    'inference.estimated_kv_cache_ram',
-    formatBytes(resourceEstimate.kvCacheBytes)
-  );
-  addComparableValue(
-    entries,
-    'inference.estimated_total_ram',
-    formatBytes(resourceEstimate.estimatedTotalBytes)
-  );
+  if (result.capabilities.memory) {
+    const estimate = estimateInferenceResources(result);
+    addComparableValue(entries, 'inference.context_tokens', estimate.contextLength);
+    addComparableValue(entries, 'inference.estimated_weight_ram', estimate.weightsBytes);
+    addComparableValue(entries, 'inference.estimated_kv_cache_ram', estimate.kvCacheBytes);
+    addComparableValue(entries, 'inference.estimated_total_ram', estimate.estimatedTotalBytes);
+  }
 
   Object.entries(result.header).forEach(([key, value]) => {
     addComparableValue(entries, `header.${key}`, value);
@@ -1922,50 +2004,59 @@ function flattenComparableData(result, file) {
 }
 
 function buildComparisonRows(leftResult, leftFile, rightResult, rightFile) {
-  const leftEntries = flattenComparableData(leftResult, leftFile);
-  const rightEntries = flattenComparableData(rightResult, rightFile);
+  const legacy = isLegacyFormat(leftResult.format);
+  const [leftEntries, rightEntries] = legacy
+    ? [flattenComparableData(leftResult, leftFile), flattenComparableData(rightResult, rightFile)]
+    : getComparisonRecords(leftResult, rightResult);
   const paths = Array.from(new Set([...leftEntries.keys(), ...rightEntries.keys()]));
 
   return paths.map((path) => {
     const leftHasValue = leftEntries.has(path);
     const rightHasValue = rightEntries.has(path);
-    const leftValue = leftEntries.get(path) || '';
-    const rightValue = rightEntries.get(path) || '';
+    const leftRecord = leftEntries.get(path);
+    const rightRecord = rightEntries.get(path);
+    const displayRecord = (record) => !legacy && record?.length === 1 ? record[0] : record;
+    const leftValue = displayRecord(leftRecord);
+    const rightValue = displayRecord(rightRecord);
     let statusKey = 'changed';
     let statusLabel = 'Different';
 
-    if (leftHasValue && rightHasValue && leftValue === rightValue) {
+    if (leftHasValue && rightHasValue && comparableValuesEqual(leftRecord, rightRecord)) {
       statusKey = 'common';
       statusLabel = 'Common';
     } else if (leftHasValue && !rightHasValue) {
       statusKey = 'left-only';
-      statusLabel = 'Only in A';
+      statusLabel = rightResult.status === 'complete' ? 'Only in A' : 'Observed only in A';
     } else if (!leftHasValue && rightHasValue) {
       statusKey = 'right-only';
-      statusLabel = 'Only in B';
+      statusLabel = leftResult.status === 'complete' ? 'Only in B' : 'Observed only in B';
+    }
+
+    function display(value, present) {
+      if (!present) return '—';
+      if (path.startsWith('inference.estimated_')) return formatBytes(value);
+      if (leftHasValue && rightHasValue && typeof leftValue !== typeof rightValue && typeof value === 'string') {
+        return JSON.stringify(value);
+      }
+      return formatValue(value) || '(empty)';
     }
 
     return {
       path,
-      leftValue,
-      rightValue,
+      leftValue: display(leftValue, leftHasValue),
+      rightValue: display(rightValue, rightHasValue),
       statusKey,
       statusLabel,
     };
   }).sort((left, right) => {
-    const leftPresenceOrder =
-      left.statusKey === 'common' || left.statusKey === 'changed' ? 0 : 1;
-    const rightPresenceOrder =
-      right.statusKey === 'common' || right.statusKey === 'changed' ? 0 : 1;
-
-    return leftPresenceOrder - rightPresenceOrder || left.path.localeCompare(right.path);
+    return (left.statusKey === 'common') - (right.statusKey === 'common') || left.path.localeCompare(right.path);
   });
 }
 
 function appendCompareValueCell(row, value, statusKey) {
   const cell = document.createElement('td');
   cell.className = `compare-value-cell compare-value-cell-${statusKey}`;
-  const valueText = value || '-';
+  const valueText = value;
   const lineCount = valueText.split('\n').length;
   const shouldCollapse = lineCount > 1 || valueText.length > COLLAPSIBLE_COMPARE_VALUE_LENGTH;
 
@@ -2006,34 +2097,51 @@ function renderComparison(left, right) {
   const leftOnlyCount = rows.filter((row) => row.statusKey === 'left-only').length;
   const rightOnlyCount = rows.filter((row) => row.statusKey === 'right-only').length;
 
-  compareSubtitle.textContent = `${leftPath} compared with ${rightPath}.`;
+  compareSubtitle.textContent = `${FORMAT_NAMES[left.result.format]} entries inspected in ${leftPath} and ${rightPath}.`;
   compareLeftTitle.textContent = leftPath;
   compareRightTitle.textContent = rightPath;
   compareSummaryGrid.innerHTML = '';
-  compareBody.innerHTML = '';
+  compareFilter.value = '';
 
   [
+    ['Model A inspection', INSPECTION_STATUSES[left.result.status]],
+    ['Model B inspection', INSPECTION_STATUSES[right.result.status]],
     ['Common entries', commonCount.toLocaleString()],
     ['Different values', changedCount.toLocaleString()],
-    [`Only in ${leftPath}`, leftOnlyCount.toLocaleString()],
-    [`Only in ${rightPath}`, rightOnlyCount.toLocaleString()],
+    [right.result.status === 'complete' ? 'Only in A' : 'Observed only in A', leftOnlyCount.toLocaleString()],
+    [left.result.status === 'complete' ? 'Only in B' : 'Observed only in B', rightOnlyCount.toLocaleString()],
   ].forEach(([label, value]) => {
     compareSummaryGrid.append(createSummaryCard(label, value));
   });
 
-  for (const item of rows) {
-    const row = document.createElement('tr');
-    row.dataset.compareStatus = item.statusKey;
-
-    const pathCell = document.createElement('td');
-    pathCell.className = 'mono';
-    pathCell.textContent = item.path;
-
-    row.append(pathCell);
-    appendCompareValueCell(row, item.leftValue, item.statusKey);
-    appendCompareValueCell(row, item.rightValue, item.statusKey);
-    compareBody.append(row);
-  }
+  renderReportList(compareWarnings, compareWarningList, [
+    ...left.result.warnings.map((warning) => ({ ...warning, message: `Model A. ${warning.message}` })),
+    ...right.result.warnings.map((warning) => ({ ...warning, message: `Model B. ${warning.message}` })),
+  ]);
+  const update = connectReportPager(comparePager, (pageRows) => {
+    compareBody.replaceChildren();
+    for (const item of pageRows) {
+      const row = compareBody.insertRow();
+      row.dataset.compareStatus = item.statusKey;
+      const pathCell = row.insertCell();
+      const path = document.createElement('span');
+      path.className = 'mono';
+      path.textContent = item.path;
+      const label = document.createElement('span');
+      label.className = 'compare-row-status';
+      label.textContent = item.statusLabel;
+      pathCell.append(path, label);
+      appendCompareValueCell(row, item.leftValue, item.statusKey);
+      appendCompareValueCell(row, item.rightValue, item.statusKey);
+    }
+    if (!pageRows.length) appendEmptyRow(compareBody, 3, 'No matching comparison entries.');
+  });
+  compareFilter.oninput = () => {
+    const query = compareFilter.value.trim().toLowerCase();
+    update(query ? rows.filter(({ path, statusLabel }) =>
+      path.toLowerCase().includes(query) || statusLabel.toLowerCase().includes(query)) : rows);
+  };
+  update(rows);
 
   comparePanel.classList.remove('hidden');
   renderResultsNavigation(`${leftPath} compared with ${rightPath}.`);
@@ -2054,13 +2162,22 @@ function resetPanels() {
   graphIoPanel.classList.add('hidden');
   dependencyTracePanel.classList.add('hidden');
   detailPanel.classList.add('hidden');
+  structuredReports.replaceChildren();
+  compareFilter.oninput = null;
+  compareBody.replaceChildren();
+  comparePager.replaceChildren();
 }
 
 function renderReportList(section, list, values) {
   const content = document.createDocumentFragment();
   for (const value of values) {
     const item = document.createElement('li');
-    item.textContent = value;
+    if (typeof value === 'string') {
+      item.textContent = value;
+    } else {
+      item.dataset.warningCode = value.code;
+      item.textContent = value.path ? `${value.message} (${value.path})` : value.message;
+    }
     content.append(item);
   }
   list.replaceChildren(content);
@@ -2071,26 +2188,25 @@ function renderResult({ result, group }) {
   const { primary, entries } = group;
   const { path } = primary;
   const inputPaths = entries.length > 1 ? entries.map((entry) => entry.path) : [];
-  const warnings = result.warnings.map((warning) =>
-    warning.path ? `${warning.message} (${warning.path})` : warning.message);
   renderReportList(reportInputs, reportInputPaths, inputPaths);
-  renderReportList(reportWarnings, reportWarningList, warnings);
+  renderReportList(reportWarnings, reportWarningList, result.warnings);
 
   if (isLegacyFormat(result.format)) {
     renderSummary(result, primary);
-    renderResourceEstimate(result, true);
-    if (result.format === 'gguf') {
-      renderGgufTensors(result.tensors);
-    } else {
+    if (result.capabilities.memory) renderResourceEstimate(result, true);
+    if (result.format === 'onnx' && result.capabilities.graph) {
       renderGraphIo(result.graph.interface);
-      renderDependencyTrace(result.graph.dependencyTrace);
       renderOnnxNodes(result.graph.nodes);
     }
+    if (result.capabilities.trace) renderDependencyTrace(result.graph.dependencyTrace);
   } else {
     summaryGrid.replaceChildren(
       createSummaryCard('Format', FORMAT_NAMES[result.format]),
       createSummaryCard('File', path),
+      createSummaryCard('File size (bytes)', primary.file.size.toLocaleString()),
       createSummaryCard('Inspection', INSPECTION_STATUSES[result.status]),
+      ...getOverviewFields(result).map(([label, value]) =>
+        createSummaryCard(label, typeof value === 'number' ? value.toLocaleString() : value)),
     );
     summaryPanel.classList.remove('hidden');
   }
@@ -2100,6 +2216,7 @@ function renderResult({ result, group }) {
     ? 'Search model properties and ONNX metadata.'
     : 'Search extracted key-value pairs.';
   renderMetadata(result.metadataEntries);
+  renderStructuredReports(result);
   renderResultsNavigation(`${path} model report.`);
 }
 
@@ -2126,7 +2243,7 @@ function restoreHashState() {
   }
 }
 
-function renderModelSlots(showCompare = isLegacyFormat(modelSlots[0]?.result.format)) {
+function renderModelSlots(showCompare = canCompareReport(modelSlots[0]?.result)) {
   const [left, right] = modelSlots;
   latestResult = right ? null : left?.result ?? null;
   resetPanels();
@@ -2155,8 +2272,15 @@ function removeUploadSlot(slotIndex) {
 }
 
 function assertComparable(leftFormat, rightFormat) {
-  if (leftFormat !== rightFormat || !isLegacyFormat(leftFormat)) {
-    throw new Error('Comparison requires two GGUF models or two ONNX models.');
+  if (leftFormat !== rightFormat) {
+    throw new Error('Comparison requires two models of the same format.');
+  }
+}
+
+function assertComparableReports(left, right) {
+  if (isLegacyFormat(left.result.format)) return;
+  if (!hasSharedComparisonEntries(left.result, right.result)) {
+    throw new Error('The two models have no shared inspection sections with observed entries.');
   }
 }
 
@@ -2211,7 +2335,7 @@ async function handleFiles(readFiles, slotIndex = null) {
     const [first, second] = candidates;
     if (candidates.length > 2 || (slotIndex !== null && second)) {
       throw new Error(slotIndex === null
-        ? 'Multiple models found. Choose one model or two GGUF or two ONNX models for comparison.'
+        ? 'Multiple models found. Choose one model or two models of the same format for comparison.'
         : 'Multiple models found. Choose one model and its companion files for this pane.');
     }
     if (second) assertComparable(first.format, second.format);
@@ -2226,6 +2350,10 @@ async function handleFiles(readFiles, slotIndex = null) {
       : `Reading ${first.group.primary.path}…`);
     const slots = await Promise.all(candidates.map(inspectCandidate));
     if (!isCurrent()) return;
+    const comparison = slotIndex === null
+      ? slots
+      : slotIndex === 0 ? [slots[0], modelSlots[1]] : [modelSlots[0], slots[0]];
+    if (comparison[1]) assertComparableReports(...comparison);
 
     if (slotIndex === null) {
       modelSlots = [slots[0], slots[1] ?? null];
@@ -2296,9 +2424,7 @@ graphIoFilter.addEventListener('input', () => {
 });
 
 detailFilter.addEventListener('input', () => {
-  if (latestResult?.kind === 'gguf') {
-    renderGgufTensors(latestResult.tensors);
-  } else if (latestResult?.kind === 'onnx') {
+  if (latestResult?.kind === 'onnx') {
     renderOnnxNodes(latestResult.graph.nodes);
   }
 });
