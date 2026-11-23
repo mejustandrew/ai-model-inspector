@@ -5,6 +5,7 @@ import { createModelReport } from './modelReport.js';
 import { numpyParser } from './numpyParser.js';
 import { parseOnnx } from './onnxParser.js';
 import { openvinoParser } from './openvinoParser.js';
+import { tfliteParser } from './tfliteParser.js';
 
 /**
  * Probes receive a primary entry and the selection. A match declares its
@@ -109,4 +110,6 @@ const onnxParser = {
   },
 };
 
-export const modelParserRegistry = createParserRegistry([ggufParser, onnxParser, mlxAndSafetensorsParser, numpyParser, openvinoParser]);
+export const modelParserRegistry = createParserRegistry([
+  ggufParser, onnxParser, mlxAndSafetensorsParser, numpyParser, openvinoParser, tfliteParser,
+]);
