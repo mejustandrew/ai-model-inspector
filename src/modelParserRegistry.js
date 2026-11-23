@@ -2,6 +2,7 @@ import { parseGguf } from './ggufParser.js';
 import { mlxAndSafetensorsParser } from './mlxParser.js';
 import { createInputGroup } from './modelInput.js';
 import { createModelReport } from './modelReport.js';
+import { numpyParser } from './numpyParser.js';
 import { parseOnnx } from './onnxParser.js';
 
 /**
@@ -107,4 +108,4 @@ const onnxParser = {
   },
 };
 
-export const modelParserRegistry = createParserRegistry([ggufParser, onnxParser, mlxAndSafetensorsParser]);
+export const modelParserRegistry = createParserRegistry([ggufParser, onnxParser, mlxAndSafetensorsParser, numpyParser]);

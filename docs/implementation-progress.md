@@ -29,4 +29,10 @@ Pending tasks and their prerequisites are listed in the implementation plan. Com
 
 - MLX classification uses the exporter marker in a validated tensor header, then groups a same-directory `config.json`, canonical index, and referenced weights. A config selected by itself can show metadata as uncertain. Generic configs do not compete with ordinary SafeTensors in folder selections.
 - SafeTensors and MLX share a probe and parsed descriptors. The registry allows that adapter to refine the detected format. Within one selection an MLX repository lookup is reused by its artifacts.
-- All 37 tests passed. SafeTensors commit `e6a7c88`. Commit subject is `FORMAT-02 Recognize local MLX repositories`.
+- All 38 tests passed for commit `0a0a5bd`, including the conflicting-shard metadata check. SafeTensors commit `e6a7c88`.
+
+### FORMAT-03
+
+- NPY reads versioned headers for array shape, dtype and ordering. Structured and object dtype metadata can be inspected without evaluating Python literals or reading pickled objects.
+- NPZ reads ZIP directory records and supports stored and deflated NPY members. Pinned `fflate` enables incremental inflation because the native stream read ahead through a full test member. Renamed archives can be detected by their NPY member names. Full ZIP64 directories and payload CRC validation are outside header inspection.
+- All 47 tests and the production build passed. Commit subject is `FORMAT-03 Inspect NumPy NPY and NPZ metadata`.
