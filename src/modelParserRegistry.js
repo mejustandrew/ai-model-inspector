@@ -2,10 +2,12 @@ import { parseGguf } from './ggufParser.js';
 import { createInputGroup } from './modelInput.js';
 import { createModelReport } from './modelReport.js';
 import { parseOnnx } from './onnxParser.js';
+import { safetensorsParser } from './safetensorsParser.js';
 
 /**
  * Probes receive a primary entry and the selection. A match declares its
  * confidence ('signature' or 'extension') and any selected companionPaths.
+ * Probes can share small prefix reads and pass parsed metadata to their parser.
  * Parsers receive the resulting group and can look up further referenced
  * artifacts within the selection after reading the primary.
  */
@@ -13,8 +15,16 @@ export function createParserRegistry(parsers) {
   async function detect(inputSet, primaryPath) {
     const group = createInputGroup(inputSet, primaryPath);
     const matches = [];
+    let prefix = new ArrayBuffer(0);
+    const readPrefix = async (length) => {
+      const end = Math.min(length, group.primary.file.size);
+      if (prefix.byteLength < end) {
+        prefix = await group.primary.file.slice(0, end).arrayBuffer();
+      }
+      return new DataView(prefix, 0, end);
+    };
     for (const parser of parsers) {
-      const match = await parser.probe(group.primary, inputSet);
+      const match = await parser.probe(group.primary, inputSet, { readPrefix });
       if (match) {
         matches.push({ parser, match });
       }
@@ -39,7 +49,7 @@ export function createParserRegistry(parsers) {
       format: parser.format,
       confidence: match.confidence,
       group: detectedGroup,
-      inspect: () => parser.parse(detectedGroup, inputSet),
+      inspect: () => parser.parse(detectedGroup, inputSet, match.data),
     };
   }
 
@@ -57,12 +67,12 @@ export function createParserRegistry(parsers) {
 
 const ggufParser = {
   format: 'gguf',
-  async probe({ file }) {
+  async probe({ file }, _inputSet, { readPrefix }) {
     if (file.size < 4) {
       return null;
     }
-    const magic = new Uint8Array(await file.slice(0, 4).arrayBuffer());
-    if (magic[0] === 0x47 && magic[1] === 0x47 && magic[2] === 0x55 && magic[3] === 0x46) {
+    const magic = await readPrefix(4);
+    if (magic.getUint32(0) === 0x47475546) {
       return { confidence: 'signature' };
     }
     return null;
@@ -96,4 +106,4 @@ const onnxParser = {
   },
 };
 
-export const modelParserRegistry = createParserRegistry([ggufParser, onnxParser]);
+export const modelParserRegistry = createParserRegistry([ggufParser, onnxParser, safetensorsParser]);

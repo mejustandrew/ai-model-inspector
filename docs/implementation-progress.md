@@ -17,3 +17,10 @@ Pending tasks and their prerequisites are listed in the implementation plan. Com
 - Added immutable input sets with exact case-sensitive paths and a registry that prioritizes signatures over extension hints. A probe may identify selected companion paths. Unselected references can be handled by format adapters as partial results.
 - Common report fields are `format`, `metadataEntries`, optional `tensors` and `graph`, `capabilities`, `status`, and `warnings`. GGUF and ONNX keep their native fields. ONNX decoding still reads the entire model as before. Browser integration is scheduled for UX-01.
 - All 25 tests and production build passed. Commit subject is `ARCH-01 Add shared model parser foundation`.
+
+### FORMAT-01
+
+- Added SafeTensors header and shard index inspection. Tensor descriptors are validated against the payload size without reading tensor data. Missing, invalid, or inconsistent shard references produce partial reports containing the verified tensors.
+- Registry probes share small prefix reads and pass parsed metadata to the selected parser. Selection should detect named indexes before their candidate shards and suppress paths claimed by a detected bundle.
+- Header reads respect the reference reader's 100 MB format limit, also used for JSON indexes. A renamed metadata-only file requires a filename hint. Browser integration is pending.
+- All 33 tests passed. Architecture commit `f5628be`. Commit subject is `FORMAT-01 Inspect SafeTensors models and shards`.
