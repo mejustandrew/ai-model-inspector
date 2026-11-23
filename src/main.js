@@ -48,8 +48,8 @@ app.innerHTML = `
   </div>
   <main class="shell">
     <section class="hero">
-      <p class="eyebrow">Local GGUF & ONNX analysis</p>
-      <h1>Inspect GGUF &amp; ONNX models in your browser</h1>
+      <p class="eyebrow">Local model file analysis</p>
+      <h1>Inspect AI model files in your browser</h1>
       <div id="hero-description">
       <p class="source-link">
         The project is
@@ -449,22 +449,32 @@ app.innerHTML = `
     </div>
     <div class="home-support" id="home-support">
         <section class="intro-copy" aria-label="About AI Model Inspector">
+          <p class="intro-note">
+            Format guides for <a href="/gguf-viewer">GGUF</a>,
+            <a href="/onnx-viewer">ONNX</a>,
+            <a href="/safetensors-viewer">SafeTensors</a>,
+            <a href="/mlx-viewer">MLX</a>,
+            <a href="/numpy-viewer">NumPy (NPY and NPZ)</a>,
+            <a href="/openvino-viewer">OpenVINO IR</a>,
+            <a href="/tflite-viewer">TFLite / LiteRT</a>, and
+            <a href="/coreml-viewer">Core ML (.mlmodel)</a>.
+          </p>
           <div class="feature-grid">
             <article class="feature-card">
               <h2>Inspect locally</h2>
-              <p>Explore GGUF metadata, tensors, and ONNX graph details without sending the file to a server</p>
+              <p>Read available metadata, tensor descriptors, and graph declarations without uploading your files.</p>
             </article>
             <article class="feature-card">
               <h2>Plan inference</h2>
-              <p>Estimate RAM for different context lengths, parallel sequences, and GGUF quantizations</p>
+              <p>Estimate inference RAM for GGUF and ONNX. Explore file size and RAM for alternative GGUF quantizations.</p>
             </article>
             <article class="feature-card">
               <h2>Compare models</h2>
-              <p>Load two files of the same format to find shared, changed, and model-specific data</p>
+              <p>Compare inspected fields across two models of the same format to find shared and changed entries.</p>
             </article>
           </div>
           <p class="intro-note">
-            Download parsed results as JSON or calculate a SHA-256 fingerprint on demand.
+            Download parsed reports as JSON. Calculate a SHA-256 fingerprint for a GGUF or ONNX file.
             Everything runs in a recent browser. Found an issue?
             <a href="https://github.com/mejustandrew/ai-model-inspector/issues" rel="noreferrer" target="_blank">
               Report it on GitHub.

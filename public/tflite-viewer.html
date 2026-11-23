@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>TFLite and LiteRT Model Viewer | AI Model Inspector</title>
+  <meta name="description" content="Inspect TFLite and LiteRT .tflite files locally. Review subgraphs, tensor shapes, input and output interfaces, and operator codes.">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://ai-model-inspector.com/tflite-viewer">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="TFLite and LiteRT Model Viewer | AI Model Inspector">
+  <meta property="og:description" content="Inspect TFLite and LiteRT .tflite files locally. Review subgraphs, tensor shapes, input and output interfaces, and operator codes.">
+  <meta property="og:url" content="https://ai-model-inspector.com/tflite-viewer">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="TFLite and LiteRT Model Viewer | AI Model Inspector">
+  <meta name="twitter:description" content="Inspect TFLite and LiteRT .tflite files locally. Review subgraphs, tensor shapes, input and output interfaces, and operator codes.">
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/content.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"TFLite and LiteRT Model Viewer | AI Model Inspector","url":"https://ai-model-inspector.com/tflite-viewer","description":"Inspect TFLite and LiteRT .tflite files locally. Review subgraphs, tensor shapes, input and output interfaces, and operator codes.","about":{"@id":"https://ai-model-inspector.com/#application"}}</script>
+</head>
+<body>
+<header class="site-header"><a class="brand" href="/">AI Model Inspector</a><nav class="site-nav" aria-label="Primary"><a href="/">Inspect</a><a href="/llm-memory-estimator">Memory Estimator</a><a href="/docs">Docs</a><a href="/about">About</a></nav></header>
+<main class="page">
+  <article class="article">
+    <h1>TFLite and LiteRT model viewer</h1>
+    <p class="lede">Select a TensorFlow Lite or LiteRT <code>.tflite</code> file to inspect its declared subgraphs, tensor interfaces, and operators in your browser.</p>
+    <p><a class="card" href="/#upload-panel">Inspect a TFLite file →</a></p>
+    <h2>Read subgraphs, tensors, and operators</h2>
+    <p>The viewer reads schema version 3 FlatBuffers. Review each subgraph’s inputs and outputs, tensor types and shapes, associated buffer indices, and builtin or custom operator codes. A question mark in the displayed shape identifies a dynamic dimension.</p>
+    <h2>Check inspection warnings</h2>
+    <p>Embedded metadata buffers, signature aliases, and external weight buffers are outside the inspected fields. The subgraph interfaces use the saved tensor indices. Other schema versions receive an unsupported report.</p>
+    <h2>What the report covers</h2>
+    <p>The inspector reads tensor and operator declarations. It leaves weight values unread, provides no inference or RAM estimate, and cannot establish whether a runtime or delegate will support an operator.</p>
+  </article>
+  <aside class="article-nav">
+    <strong>Tools and guides</strong>
+    <a href="/#upload-panel">Open the inspector</a>
+    <a href="/docs">All formats and documentation</a>
+    <a href="/onnx-viewer">ONNX graph viewer</a>
+    <a href="/docs/compare-models">Compare model exports</a>
+  </aside>
+</main>
+<footer class="site-footer"><nav aria-label="Footer"><a href="/">Inspector</a><a href="/docs">Documentation</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="https://github.com/mejustandrew/ai-model-inspector">GitHub</a></nav><p>AI Model Inspector is an open-source browser tool. Part of the <a href="https://pragmaones.com/">Pragmaones suite</a>.</p><p class="affiliate-message"><a href="https://runpod.io?ref=160aj2j9" rel="sponsored noopener" target="_blank">Run the model you want and more with Runpod. Get $5 free credits to start using this link.</a></p></footer>
+</body>
+</html>

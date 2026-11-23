@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>NumPy NPY and NPZ Viewer for Array Headers | AI Model Inspector</title>
+  <meta name="description" content="Inspect NumPy NPY and NPZ array names, shapes, data types, and memory order locally without loading array values.">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://ai-model-inspector.com/numpy-viewer">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="NumPy NPY and NPZ Viewer for Array Headers | AI Model Inspector">
+  <meta property="og:description" content="Inspect NumPy NPY and NPZ array names, shapes, data types, and memory order locally without loading array values.">
+  <meta property="og:url" content="https://ai-model-inspector.com/numpy-viewer">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="NumPy NPY and NPZ Viewer for Array Headers | AI Model Inspector">
+  <meta name="twitter:description" content="Inspect NumPy NPY and NPZ array names, shapes, data types, and memory order locally without loading array values.">
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/content.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"NumPy NPY and NPZ Viewer for Array Headers | AI Model Inspector","url":"https://ai-model-inspector.com/numpy-viewer","description":"Inspect NumPy NPY and NPZ array names, shapes, data types, and memory order locally without loading array values.","about":{"@id":"https://ai-model-inspector.com/#application"}}</script>
+</head>
+<body>
+<header class="site-header"><a class="brand" href="/">AI Model Inspector</a><nav class="site-nav" aria-label="Primary"><a href="/">Inspect</a><a href="/llm-memory-estimator">Memory Estimator</a><a href="/docs">Docs</a><a href="/about">About</a></nav></header>
+<main class="page">
+  <article class="article">
+    <h1>NumPy NPY and NPZ viewer for array headers</h1>
+    <p class="lede">Check an array export’s shape, data type, and C or Fortran memory order before loading it into a numerical tool. A <code>.npy</code> file holds one array. A <code>.npz</code> archive can hold several named NPY arrays.</p>
+    <p><a class="card" href="/#upload-panel">Inspect an NPY or NPZ file →</a></p>
+    <h2>Inspect a file or archive</h2>
+    <p>Choose a <code>.npy</code> or <code>.npz</code> file. For an archive, the report lists readable array descriptors with their member paths. Array byte sizes appear when they can be derived from the header.</p>
+    <h2>Understand archive and object-array limits</h2>
+    <p>The inspector supports NPY versions 1.0, 2.0, and 3.0, plus stored and deflated NPY members in standard ZIP archives. ZIP64 directories, encrypted entries, and other compression methods are unsupported. Object arrays may expose header fields, but pickled object data is never unpickled. Archive members that cannot be read produce warnings.</p>
+    <h2>What the report covers</h2>
+    <p>The report shows descriptors and leaves array values unread. It provides no model graph, inference, or inference memory estimate.</p>
+  </article>
+  <aside class="article-nav">
+    <strong>Tools and guides</strong>
+    <a href="/#upload-panel">Open the inspector</a>
+    <a href="/docs">All formats and documentation</a>
+    <a href="/safetensors-viewer">SafeTensors viewer</a>
+    <a href="/docs/compare-models">Compare array descriptors</a>
+  </aside>
+</main>
+<footer class="site-footer"><nav aria-label="Footer"><a href="/">Inspector</a><a href="/docs">Documentation</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="https://github.com/mejustandrew/ai-model-inspector">GitHub</a></nav><p>AI Model Inspector is an open-source browser tool. Part of the <a href="https://pragmaones.com/">Pragmaones suite</a>.</p><p class="affiliate-message"><a href="https://runpod.io?ref=160aj2j9" rel="sponsored noopener" target="_blank">Run the model you want and more with Runpod. Get $5 free credits to start using this link.</a></p></footer>
+</body>
+</html>

@@ -13,5 +13,11 @@
   <url><loc>https://ai-model-inspector.com/privacy</loc></url>
   <url><loc>https://ai-model-inspector.com/gguf-viewer</loc></url>
   <url><loc>https://ai-model-inspector.com/onnx-viewer</loc></url>
+  <url><loc>https://ai-model-inspector.com/safetensors-viewer</loc></url>
+  <url><loc>https://ai-model-inspector.com/mlx-viewer</loc></url>
+  <url><loc>https://ai-model-inspector.com/numpy-viewer</loc></url>
+  <url><loc>https://ai-model-inspector.com/openvino-viewer</loc></url>
+  <url><loc>https://ai-model-inspector.com/tflite-viewer</loc></url>
+  <url><loc>https://ai-model-inspector.com/coreml-viewer</loc></url>
   <url><loc>https://ai-model-inspector.com/llm-memory-estimator</loc></url>
 </urlset>

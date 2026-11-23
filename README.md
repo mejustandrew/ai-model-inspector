@@ -1,23 +1,27 @@
 # AI Model Inspector
 
-A lightweight static web app for inspecting AI model files directly in the browser. It is built with Vite and does not require a backend.
+A lightweight Vite app for viewing model metadata, tensor descriptors, and graph declarations directly in the browser. Inspect GGUF, ONNX, SafeTensors, MLX, NumPy, OpenVINO IR, TFLite or LiteRT, and standalone Core ML files.
 
-# Usage
-Available at https://ai-model-inspector.com
+## Usage
 
-Just access the site, upload the model and you are good to go. It does not require any install or compiling of source code. It runs directly in your browser.
+Open the [browser inspector](https://ai-model-inspector.com/#upload-panel) and choose or drop model files. Select companion files together. Use **Choose folder** where available to preserve relative paths for sharded models and repositories. Review any inspection warnings before interpreting the results.
 
-## Features
+## Supported formats
 
-- Inspect `.gguf` model headers, metadata entries, and tensor descriptors.
-- Inspect `.onnx` model properties, graph inputs and outputs, nodes, and metadata.
-- Estimate inference RAM from model weights, KV-cache structure, context length, and parallel sequences.
-- Estimate LLM RAM or VRAM without a model file at `/llm-memory-estimator`.
-- Project file size and total RAM requirements for common alternative GGUF quantizations.
-- Search extracted metadata.
-- Copy individual metadata values.
-- Download the parsed result as JSON.
-- Calculate a SHA-256 hash locally in a web worker.
+| Format | Select | Available in the report |
+| --- | --- | --- |
+| [GGUF](https://ai-model-inspector.com/gguf-viewer) | `.gguf` v2 or v3 | Header, metadata, tensor descriptors, inference RAM, and alternative quantization projections |
+| [ONNX](https://ai-model-inspector.com/onnx-viewer) | `.onnx` | Model properties, graph interfaces, nodes, initializers, tensor relationships, and an inference RAM estimate. External weight files are outside the report. |
+| [SafeTensors](https://ai-model-inspector.com/safetensors-viewer) | `.safetensors` or `.safetensors.index.json` with its shards | Tensor names, shapes, data types, offsets, metadata, and shard coverage checks |
+| [MLX](https://ai-model-inspector.com/mlx-viewer) | `config.json`, MLX-marked SafeTensors, and the index if sharded | Configuration, available tensor descriptors, and warnings for incomplete or unconfirmed repositories |
+| [NumPy](https://ai-model-inspector.com/numpy-viewer) | `.npy` or `.npz` | Shape, data type, memory order, and descriptors for readable archive entries. Pickled object data is never loaded. |
+| [OpenVINO IR](https://ai-model-inspector.com/openvino-viewer) | IR 10 or 11 `.xml` and matching `.bin` | Top-level layers, connections, and interfaces. The BIN file size is used to check declared weight ranges. |
+| [TFLite / LiteRT](https://ai-model-inspector.com/tflite-viewer) | Schema version 3 `.tflite` | Subgraphs, inputs and outputs, tensors, and operators. Signature aliases and embedded metadata buffers are outside the report. |
+| [Core ML](https://ai-model-inspector.com/coreml-viewer) | Standalone `.mlmodel` | Specification version, model type, declared feature interfaces, and metadata. `.mlpackage` and `.mlmodelc` are unsupported. |
+
+The inspector reads declarations and metadata. Weight and array values and model execution are outside the available reports. Only GGUF and ONNX have file-based RAM estimates. The [standalone LLM memory estimator](https://ai-model-inspector.com/llm-memory-estimator) estimates RAM or VRAM from architecture and workload settings without a model file.
+
+Compare available fields across two models of the same format or download the parsed report as JSON. A single GGUF or ONNX file can also be hashed locally with SHA-256.
 
 ## Privacy
 
@@ -29,33 +33,28 @@ Because parsing happens on-device, very large or malformed files may be slow or 
 
 ## Run Locally
 
-```bash
-npm install
+```sh
+npm ci
 npm run dev
 ```
 
-## Build
+Open the local URL printed by Vite. Run the tests before previewing the production build.
 
-```bash
+```sh
+npm test
 npm run build
-```
-
-The production files are emitted to `dist/` and can be hosted on any static web server.
-
-To preview the production build locally:
-
-```bash
 npm run preview
 ```
 
-## Supported Formats
-
-- GGUF versions 2 and 3
-- ONNX protobuf model files
+Run `npm.cmd` in PowerShell if execution policy blocks the npm script shim. The production output is in `dist/`. Preview the homepage, the extensionless guide routes linked from `/docs`, `/sitemap.xml`, and `/robots.txt`.
 
 ## Development
 
-The main application code lives in `src/main.js`. Format-specific parsers live in `src/ggufParser.js` and `src/onnxParser.js`, and SHA-256 hashing runs in `src/hashWorker.js`.
+The inspector UI lives in `src/main.js`, and `src/modelParserRegistry.js` connects the format-specific parsers. The runtime and static homepage both link to format guides.
+
+For a parser issue, include the browser version, file format and version if known, selected file layout, steps to reproduce, and the observed report warning or error. A small, non-sensitive fixture is helpful when it reproduces the issue.
+
+For GitHub discoverability, use a repository description that mentions local model inspection, set the project website to the hosted inspector, and add topics such as `model-inspection`, `gguf`, `onnx`, and `safetensors`.
 
 ### Standalone memory planning
 
@@ -67,7 +66,7 @@ The main application code lives in `src/main.js`. Format-specific parsers live i
 
 Results use GiB (2³⁰ bytes) and show alternative CPU-only RAM and fully GPU-resident VRAM scenarios. They are estimates, not measured peaks. The model assumes identical dense full-attention decoder layers; partial offload, multi-GPU placement, hybrid/sliding-window attention, compressed/quantized caches, prefill activation peaks, and host loading copies are not modeled. Detailed assumptions and formulas are readable directly in the estimator's HTML.
 
-The GGUF and ONNX landing pages are static files in `public/`; the estimator is a second Vite HTML entry. Firebase serves extensionless URLs using `cleanUrls`. The Vite configuration mirrors those routes in development and preview, including `/docs` → `/docs/index.html`.
+The format landing pages are static files in `public/`. The estimator is a second Vite HTML entry. Firebase serves extensionless URLs using `cleanUrls`. The Vite configuration mirrors those routes in development and preview, including `/docs` → `/docs/index.html`.
 
 ## Deploy
 

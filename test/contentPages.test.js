@@ -6,10 +6,19 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const formatPages = [
+  '/gguf-viewer',
+  '/onnx-viewer',
+  '/safetensors-viewer',
+  '/mlx-viewer',
+  '/numpy-viewer',
+  '/openvino-viewer',
+  '/tflite-viewer',
+  '/coreml-viewer',
+].map((route) => [route, `public${route}.html`]);
 const pages = [
   ['/', 'index.html'],
-  ['/gguf-viewer', 'public/gguf-viewer.html'],
-  ['/onnx-viewer', 'public/onnx-viewer.html'],
+  ...formatPages,
   ['/llm-memory-estimator', 'llm-memory-estimator.html'],
   ['/docs', 'public/docs/index.html'],
   ['/docs/gguf', 'public/docs/gguf.html'],
@@ -25,6 +34,12 @@ const pages = [
 
 function count(html, pattern) {
   return [...html.matchAll(pattern)].length;
+}
+
+function readSchema(html) {
+  const json = html.match(/<script type="application\/ld\+json">([\s\S]+?)<\/script>/)?.[1];
+  assert.ok(json, 'page needs structured data');
+  return JSON.parse(json);
 }
 
 test('homepage runtime preserves the static affiliate message', async () => {
@@ -67,7 +82,11 @@ test('internal links on static pages resolve to public routes', async () => {
 
     for (const href of hrefs) {
       const target = href.split('#')[0].split('?')[0];
-      if (!target || target === '/' || target === '/icon.svg' || target === '/content.css') continue;
+      if (!target || target === '/') continue;
+      if (target === '/icon.svg' || target === '/content.css') {
+        assert.ok(existsSync(path.join(root, 'public', target.slice(1))), `${route} has a broken asset link to ${target}`);
+        continue;
+      }
       const candidates = [
         path.join(root, `${target.slice(1)}.html`),
         path.join(root, 'public', `${target.slice(1)}.html`),
@@ -93,21 +112,59 @@ test('obsolete Hugging Face downloader route is not linked', async () => {
   }
 });
 
-test('homepage SEO matches requested copy with consistent social metadata', async () => {
-  const html = await readFile(path.join(root, 'index.html'), 'utf8');
-  const title = 'AI Model Inspector | GGUF &amp; ONNX Model Viewer + RAM Estimator';
-  const description = 'Inspect GGUF and ONNX models locally in your browser. View metadata, compare models, and estimate memory requirements. Free, private, no upload.';
-  assert.ok(html.includes('<title>' + title + '</title>'));
-  assert.ok(html.includes('content="' + description + '"'));
-  assert.ok(html.includes('content="' + title + '"'));
-  assert.equal(html.includes('home-copy-grid'), false);
+test('all format guides are linked from the static homepage, runtime homepage, and docs', async () => {
+  const [home, script, docs] = await Promise.all(['index.html', 'src/main.js', 'public/docs/index.html']
+    .map((filename) => readFile(path.join(root, filename), 'utf8')));
+  const heading = home.match(/<h1>[^<]+<\/h1>/)?.[0];
+  assert.ok(heading);
+  assert.ok(script.includes(heading), 'the two homepage headings should match');
+  assert.ok(script.includes('id="upload-panel"'));
+  assert.equal(home.includes('home-copy-grid'), false);
+  for (const [route] of formatPages) {
+    for (const [label, content] of [['homepage', home], ['inspector', script], ['docs', docs]]) {
+      assert.ok(content.includes(`href="${route}"`), `${label} is missing ${route}`);
+    }
+  }
+});
+
+test('homepage and format guide metadata agree with their social tags and schema', async () => {
+  const descriptions = new Set();
+  for (const [route, filename] of [['/', 'index.html'], ...formatPages]) {
+    const html = await readFile(path.join(root, filename), 'utf8');
+    const title = html.match(/<title>([^<]+)<\/title>/)?.[1];
+    const description = html.match(/name="description"\s+content="([^"]+)"/)?.[1];
+    const canonical = html.match(/rel="canonical" href="([^"]+)"/)?.[1];
+    assert.ok(title && description && canonical);
+    assert.equal(descriptions.has(description), false, `${route} has a duplicate description`);
+    descriptions.add(description);
+    for (const [attribute, value] of [
+      ['property="og:title"', title],
+      ['property="og:description"', description],
+      ['property="og:url"', canonical],
+      ['name="twitter:card"', 'summary'],
+      ['name="twitter:title"', title],
+      ['name="twitter:description"', description],
+    ]) {
+      assert.equal(html.match(new RegExp(`${attribute}\\s+content="([^"]+)"`))?.[1], value, `${route} needs matching ${attribute}`);
+    }
+    const schema = readSchema(html);
+    assert.equal(schema.url, canonical);
+    assert.equal(schema.description, description);
+    if (route !== '/') {
+      assert.equal(schema['@type'], 'WebPage');
+      assert.equal(schema.name, title);
+      assert.equal(schema.about['@id'], 'https://ai-model-inspector.com/#application');
+      assert.doesNotMatch(html, /<script[^>]+src=/i, `${route} should be a script-free guide`);
+    } else {
+      assert.equal(schema['@id'], 'https://ai-model-inspector.com/#application');
+    }
+  }
 });
 
 test('software schema represents free tools without invented reviews', async () => {
-  for (const filename of ['index.html', 'public/gguf-viewer.html', 'public/onnx-viewer.html', 'llm-memory-estimator.html']) {
+  for (const filename of ['index.html', 'llm-memory-estimator.html']) {
     const html = await readFile(path.join(root, filename), 'utf8');
-    const start = html.indexOf('<script type="application/ld+json">') + '<script type="application/ld+json">'.length;
-    const schema = JSON.parse(html.slice(start, html.indexOf('</script>', start)));
+    const schema = readSchema(html);
     assert.equal(schema['@type'], 'SoftwareApplication');
     assert.equal(schema.offers.price, '0');
     assert.equal(schema.isAccessibleForFree, true);
@@ -124,7 +181,7 @@ test('robots permits crawling and landing content is readable without scripts', 
   assert.ok(robots.includes('Allow: /'));
   assert.equal(robots.includes('Disallow:'), false);
   assert.ok(robots.includes('Sitemap: https://ai-model-inspector.com/sitemap.xml'));
-  for (const filename of ['public/gguf-viewer.html', 'public/onnx-viewer.html', 'llm-memory-estimator.html']) {
+  for (const filename of [...formatPages.map(([, filename]) => filename), 'llm-memory-estimator.html']) {
     const html = await readFile(path.join(root, filename), 'utf8');
     assert.ok(html.includes('<h1>'));
     assert.ok(html.includes('href="/#upload-panel"'));

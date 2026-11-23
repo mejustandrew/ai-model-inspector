@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>OpenVINO IR Viewer for XML and BIN Files | AI Model Inspector</title>
+  <meta name="description" content="Inspect OpenVINO IR layers, ports, and connections locally. Select the matching BIN to check declared weight ranges.">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://ai-model-inspector.com/openvino-viewer">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="OpenVINO IR Viewer for XML and BIN Files | AI Model Inspector">
+  <meta property="og:description" content="Inspect OpenVINO IR layers, ports, and connections locally. Select the matching BIN to check declared weight ranges.">
+  <meta property="og:url" content="https://ai-model-inspector.com/openvino-viewer">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="OpenVINO IR Viewer for XML and BIN Files | AI Model Inspector">
+  <meta name="twitter:description" content="Inspect OpenVINO IR layers, ports, and connections locally. Select the matching BIN to check declared weight ranges.">
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/content.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"OpenVINO IR Viewer for XML and BIN Files | AI Model Inspector","url":"https://ai-model-inspector.com/openvino-viewer","description":"Inspect OpenVINO IR layers, ports, and connections locally. Select the matching BIN to check declared weight ranges.","about":{"@id":"https://ai-model-inspector.com/#application"}}</script>
+</head>
+<body>
+<header class="site-header"><a class="brand" href="/">AI Model Inspector</a><nav class="site-nav" aria-label="Primary"><a href="/">Inspect</a><a href="/llm-memory-estimator">Memory Estimator</a><a href="/docs">Docs</a><a href="/about">About</a></nav></header>
+<main class="page">
+  <article class="article">
+    <h1>OpenVINO IR viewer for XML and BIN files</h1>
+    <p class="lede">Inspect the top-level graph in an OpenVINO Intermediate Representation (IR) file. The viewer reads IR 10 and 11 layer and port declarations and can check whether declared weight ranges fit in the accompanying BIN file.</p>
+    <p><a class="card" href="/#upload-panel">Inspect an OpenVINO IR model →</a></p>
+    <h2>Select the XML with its companion BIN</h2>
+    <p>Choose the <code>.xml</code> and matching <code>.bin</code> together or select their folder. Both files should share a basename and directory, such as <code>model.xml</code> and <code>model.bin</code>. With only the XML, the inspector can show the graph and marks the weight ranges unverified.</p>
+    <h2>Read the graph and range checks</h2>
+    <p>Review layer types and versions, port shapes and data types, declared connections, and input and output interfaces derived from the graph. The weight range table flags invalid declarations and byte ranges outside the selected BIN.</p>
+    <h2>What the report covers</h2>
+    <p>The parser reports top-level IR structure. Nested graph bodies and weight values are outside the report. A range check verifies the bounds against file size, and the inspector provides no runtime compatibility check, inference, or RAM estimate.</p>
+  </article>
+  <aside class="article-nav">
+    <strong>Tools and guides</strong>
+    <a href="/#upload-panel">Open the inspector</a>
+    <a href="/docs">All formats and documentation</a>
+    <a href="/onnx-viewer">ONNX graph viewer</a>
+    <a href="/docs/compare-models">Compare model exports</a>
+  </aside>
+</main>
+<footer class="site-footer"><nav aria-label="Footer"><a href="/">Inspector</a><a href="/docs">Documentation</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="https://github.com/mejustandrew/ai-model-inspector">GitHub</a></nav><p>AI Model Inspector is an open-source browser tool. Part of the <a href="https://pragmaones.com/">Pragmaones suite</a>.</p><p class="affiliate-message"><a href="https://runpod.io?ref=160aj2j9" rel="sponsored noopener" target="_blank">Run the model you want and more with Runpod. Get $5 free credits to start using this link.</a></p></footer>
+</body>
+</html>

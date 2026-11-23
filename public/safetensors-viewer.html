@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>SafeTensors Viewer for Files and Sharded Models | AI Model Inspector</title>
+  <meta name="description" content="Inspect SafeTensors tensor names, shapes, data types, and offsets locally. Check shard coverage with a SafeTensors index.">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://ai-model-inspector.com/safetensors-viewer">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SafeTensors Viewer for Files and Sharded Models | AI Model Inspector">
+  <meta property="og:description" content="Inspect SafeTensors tensor names, shapes, data types, and offsets locally. Check shard coverage with a SafeTensors index.">
+  <meta property="og:url" content="https://ai-model-inspector.com/safetensors-viewer">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="SafeTensors Viewer for Files and Sharded Models | AI Model Inspector">
+  <meta name="twitter:description" content="Inspect SafeTensors tensor names, shapes, data types, and offsets locally. Check shard coverage with a SafeTensors index.">
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/content.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"SafeTensors Viewer for Files and Sharded Models | AI Model Inspector","url":"https://ai-model-inspector.com/safetensors-viewer","description":"Inspect SafeTensors tensor names, shapes, data types, and offsets locally. Check shard coverage with a SafeTensors index.","about":{"@id":"https://ai-model-inspector.com/#application"}}</script>
+</head>
+<body>
+<header class="site-header"><a class="brand" href="/">AI Model Inspector</a><nav class="site-nav" aria-label="Primary"><a href="/">Inspect</a><a href="/llm-memory-estimator">Memory Estimator</a><a href="/docs">Docs</a><a href="/about">About</a></nav></header>
+<main class="page">
+  <article class="article">
+    <h1>SafeTensors viewer for files and sharded models</h1>
+    <p class="lede">Read the header of a <code>.safetensors</code> file in your browser. The report shows tensor names, shapes, data types, byte ranges, and any metadata stored in the header.</p>
+    <p><a class="card" href="/#upload-panel">Inspect SafeTensors →</a></p>
+    <h2>Inspect a single file or a sharded model</h2>
+    <p>For one file, choose the <code>.safetensors</code> file directly. For a sharded model, select the <code>.safetensors.index.json</code> file and its referenced shards together. Choose the containing folder when the index refers to shards by relative path.</p>
+    <h2>Check offsets and shard coverage</h2>
+    <p>Byte ranges are relative to each file’s tensor payload, with exclusive end offsets. The inspector checks declared ranges against the file size and checks index mappings against the selected shards. A missing or invalid shard produces a partial report with warnings, while readable descriptors remain available.</p>
+    <h2>What the report covers</h2>
+    <p>Inspection reads the JSON header and validates descriptors. It leaves weight values unread and provides no inference or RAM estimate. For a repository with MLX-marked SafeTensors files, use the <a href="/mlx-viewer">MLX viewer guide</a>.</p>
+  </article>
+  <aside class="article-nav">
+    <strong>Tools and guides</strong>
+    <a href="/#upload-panel">Open the inspector</a>
+    <a href="/docs">All formats and documentation</a>
+    <a href="/mlx-viewer">MLX repository viewer</a>
+    <a href="/docs/compare-models">Compare models</a>
+  </aside>
+</main>
+<footer class="site-footer"><nav aria-label="Footer"><a href="/">Inspector</a><a href="/docs">Documentation</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="https://github.com/mejustandrew/ai-model-inspector">GitHub</a></nav><p>AI Model Inspector is an open-source browser tool. Part of the <a href="https://pragmaones.com/">Pragmaones suite</a>.</p><p class="affiliate-message"><a href="https://runpod.io?ref=160aj2j9" rel="sponsored noopener" target="_blank">Run the model you want and more with Runpod. Get $5 free credits to start using this link.</a></p></footer>
+</body>
+</html>

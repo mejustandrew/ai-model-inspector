@@ -61,3 +61,13 @@ Pending tasks and their prerequisites are listed in the implementation plan. Com
 
 - Shared reports show format-aware Overview, metadata, paged tensor/array descriptors, supported graph structure, and declared Core ML interfaces. Same-format comparisons use common observable sections, exclude source paths from structural equality, and show partial coverage warnings. Legacy GGUF estimates and ONNX graph/trace remain available.
 - All 62 tests, ten Chrome smoke tests (including keyboard/focus and narrow table overflow), and production build passed. Selection commit `b767468`. Commit subject is `UX-02 Present unified format-aware model reports`.
+
+### SEO-01
+
+- Added static guides for SafeTensors, MLX, NumPy, OpenVINO, TFLite/LiteRT and Core ML. Refreshed GGUF/ONNX guides and linked all eight from the homepage and docs. Updated metadata, sitemap, README, About and Privacy. Moved the shared favicon into the static output.
+- Final `npm.cmd test` passed all 63 checks and `npm.cmd run build` passed. Chrome passed ten model-selection/report checks and six OpenVINO parser checks. Production preview served all 20 canonical routes and the app bundle, CSS, favicon, robots and sitemap. Verified a generated SafeTensors report at desktop and mobile widths.
+- UX report commit `cc610b2`. Commit subject is `SEO-01 Document and link all verified model formats`.
+
+## Remaining scope
+
+Keras remains deferred. A project-wide memory policy and a real-model regression corpus were not selected. Format-specific parser limits are documented in the README and the corresponding guides. No deployment was performed.

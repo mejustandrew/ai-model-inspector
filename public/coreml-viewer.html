@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Core ML Viewer for Standalone .mlmodel Files | AI Model Inspector</title>
+  <meta name="description" content="Inspect a standalone Core ML .mlmodel file’s specification version, model type, interface, and metadata locally in your browser.">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://ai-model-inspector.com/coreml-viewer">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Core ML Viewer for Standalone .mlmodel Files | AI Model Inspector">
+  <meta property="og:description" content="Inspect a standalone Core ML .mlmodel file’s specification version, model type, interface, and metadata locally in your browser.">
+  <meta property="og:url" content="https://ai-model-inspector.com/coreml-viewer">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Core ML Viewer for Standalone .mlmodel Files | AI Model Inspector">
+  <meta name="twitter:description" content="Inspect a standalone Core ML .mlmodel file’s specification version, model type, interface, and metadata locally in your browser.">
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/content.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Core ML Viewer for Standalone .mlmodel Files | AI Model Inspector","url":"https://ai-model-inspector.com/coreml-viewer","description":"Inspect a standalone Core ML .mlmodel file’s specification version, model type, interface, and metadata locally in your browser.","about":{"@id":"https://ai-model-inspector.com/#application"}}</script>
+</head>
+<body>
+<header class="site-header"><a class="brand" href="/">AI Model Inspector</a><nav class="site-nav" aria-label="Primary"><a href="/">Inspect</a><a href="/llm-memory-estimator">Memory Estimator</a><a href="/docs">Docs</a><a href="/about">About</a></nav></header>
+<main class="page">
+  <article class="article">
+    <h1>Core ML viewer for standalone .mlmodel files</h1>
+    <p class="lede">Check a standalone Core ML <code>.mlmodel</code> file’s declared inputs, outputs, specification version, model type, and metadata without loading it in a Core ML runtime.</p>
+    <p><a class="card" href="/#upload-panel">Inspect a Core ML file →</a></p>
+    <h2>Review the declared interface</h2>
+    <p>Choose the <code>.mlmodel</code> file. Depending on the declarations, the report can show data types, optional features, array shapes, image sizes, flexible shape or size constraints, and function interfaces. Metadata can include the author, version, license, and custom fields when present.</p>
+    <h2>Check what your export contains</h2>
+    <p>The browser reader supports standalone protobuf files. <code>.mlpackage</code> packages and compiled <code>.mlmodelc</code> bundles are unsupported. Specification versions above 10, unknown model types, and some incomplete feature declarations can result in warnings or an unsupported report.</p>
+    <h2>What the report covers</h2>
+    <p>The inspector reads the interface and metadata. It skips internal layer and program payloads, leaves weight values unread, and provides no inference or RAM estimate.</p>
+  </article>
+  <aside class="article-nav">
+    <strong>Tools and guides</strong>
+    <a href="/#upload-panel">Open the inspector</a>
+    <a href="/docs">All formats and documentation</a>
+    <a href="/tflite-viewer">TFLite and LiteRT viewer</a>
+    <a href="/docs/compare-models">Compare model exports</a>
+  </aside>
+</main>
+<footer class="site-footer"><nav aria-label="Footer"><a href="/">Inspector</a><a href="/docs">Documentation</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="https://github.com/mejustandrew/ai-model-inspector">GitHub</a></nav><p>AI Model Inspector is an open-source browser tool. Part of the <a href="https://pragmaones.com/">Pragmaones suite</a>.</p><p class="affiliate-message"><a href="https://runpod.io?ref=160aj2j9" rel="sponsored noopener" target="_blank">Run the model you want and more with Runpod. Get $5 free credits to start using this link.</a></p></footer>
+</body>
+</html>
