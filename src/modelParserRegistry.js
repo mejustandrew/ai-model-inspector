@@ -1,3 +1,4 @@
+import { coremlParser } from './coremlParser.js';
 import { parseGguf } from './ggufParser.js';
 import { mlxAndSafetensorsParser } from './mlxParser.js';
 import { createInputGroup } from './modelInput.js';
@@ -111,5 +112,5 @@ const onnxParser = {
 };
 
 export const modelParserRegistry = createParserRegistry([
-  ggufParser, onnxParser, mlxAndSafetensorsParser, numpyParser, openvinoParser, tfliteParser,
+  ggufParser, onnxParser, mlxAndSafetensorsParser, numpyParser, openvinoParser, tfliteParser, coremlParser,
 ]);

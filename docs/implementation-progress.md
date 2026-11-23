@@ -46,3 +46,8 @@ Pending tasks and their prerequisites are listed in the implementation plan. Com
 
 - TFLite detection uses the TFL3 signature. The v3 reader follows graph metadata through a small page cache and skips tensor data buffers. Graph data contains subgraphs, operator codes and local tensor indices. Unsupported optional structures produce partial warnings.
 - All 51 tests passed. An official TensorFlow Lite Micro sample yielded one subgraph, 10 tensor descriptors and three operators. OpenVINO commit `c6f002a`. Commit subject is `FORMAT-05 Inspect TensorFlow Lite graph metadata`.
+
+### FORMAT-06
+
+- Standalone `.mlmodel` files use an extension hint and protobuf envelope validation. The inspector reports model type, declared interfaces and metadata through bounded reads that skip the model payload. Core ML packages and payload interpretation are outside this scope.
+- All 57 tests passed. Apple sample download was unavailable, so Core ML was verified with generated protobuf inputs. TFLite commit `0e97b5b`. Commit subject is `FORMAT-06 Inspect Core ML model metadata`.
