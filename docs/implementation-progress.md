@@ -36,3 +36,8 @@ Pending tasks and their prerequisites are listed in the implementation plan. Com
 - NPY reads versioned headers for array shape, dtype and ordering. Structured and object dtype metadata can be inspected without evaluating Python literals or reading pickled objects.
 - NPZ reads ZIP directory records and supports stored and deflated NPY members. Pinned `fflate` enables incremental inflation because the native stream read ahead through a full test member. Renamed archives can be detected by their NPY member names. Full ZIP64 directories and payload CRC validation are outside header inspection.
 - All 47 tests and the production build passed. Commit subject is `FORMAT-03 Inspect NumPy NPY and NPZ metadata`.
+
+### FORMAT-04
+
+- Native DOMParser recognizes OpenVINO IR XML and reports top-level layers, edges, interface ports and declared weight ranges. Only the matching BIN size is read. Legacy IR versions and nested graphs are flagged as partial.
+- All 47 Node tests and six Chrome tests passed. Run `npm.cmd run dev -- --host 127.0.0.1` and open `/test/openvinoParser.html` to reproduce the parser checks. NumPy commit `d8de586`. Commit subject is `FORMAT-04 Inspect OpenVINO IR graphs and weights`.

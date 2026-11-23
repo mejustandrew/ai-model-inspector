@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>OpenVINO parser tests</title>
+<pre id="results" data-status="running">Running OpenVINO parser tests…</pre>
+<script type="module">
+  import { createInputSet } from '../src/modelInput.js';
+  import { modelParserRegistry as registry } from '../src/modelParserRegistry.js';
+
+  const model = String.raw`<?xml version="1.0"?>
+    <!-- <!DOCTYPE ignored> -->
+    <net name="model &amp; graph" version="11">
+      <layers>
+        <layer id="0" name="input" type="Parameter" version="opset1">
+          <data element_type="f32" shape="1..4, 2"/>
+          <output><port id="0" precision="FP32" names="pixel\,values,image"><dim>-1</dim><dim>2</dim></port></output>
+        </layer>
+        <layer id="1" name="bias" type="Const" version="opset1">
+          <data element_type="f32" shape="2" offset="4" size="8"/>
+          <output><port id="0" precision="FP32"><dim>2</dim></port></output>
+        </layer>
+        <layer id="2" name="add" type="Add" version="opset1">
+          <input><port id="0"/><port id="1"/></input>
+          <output><port id="2" precision="FP32" names="scores"><dim>-1</dim><dim>2</dim></port></output>
+        </layer>
+        <layer id="3" name="result" type="Result" version="opset1">
+          <input><port id="0"><dim>-1</dim><dim>2</dim></port></input>
+        </layer>
+      </layers>
+      <edges>
+        <edge from-layer="0" from-port="0" to-layer="2" to-port="0"/>
+        <edge from-layer="1" from-port="0" to-layer="2" to-port="1"/>
+        <edge from-layer="2" from-port="2" to-layer="3" to-port="0"/>
+      </edges>
+    </net>`;
+
+  class UnreadableWeights extends File {
+    arrayBuffer() { throw new Error('Weights bytes must stay unread.'); }
+    slice() { throw new Error('Weights bytes must stay unread.'); }
+    stream() { throw new Error('Weights bytes must stay unread.'); }
+    text() { throw new Error('Weights bytes must stay unread.'); }
+  }
+
+  function selection(xml, binPaths = [], xmlPath = 'repo/model.XML', binSize = 12) {
+    return createInputSet([
+      { path: xmlPath, file: new File([xml], 'model.XML') },
+      ...binPaths.map((path) => ({ path, file: new UnreadableWeights([new Uint8Array(binSize)], 'model.bin') })),
+    ]);
+  }
+
+  function equal(actual, expected) {
+    if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+      throw new Error(`Expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}.`);
+    }
+  }
+
+  async function rejects(action, pattern) {
+    try {
+      await action();
+    } catch (error) {
+      if (pattern.test(error.message)) return;
+      throw error;
+    }
+    throw new Error(`Expected failure matching ${pattern}.`);
+  }
+
+  const tests = {
+    async 'groups an exact sibling and summarizes layers, interfaces, and connections'() {
+      const input = selection(model, ['other/model.bin', 'repo/model.bin']);
+      const detected = await registry.detect(input, 'repo/model.XML');
+      equal(detected.format, 'openvino');
+      equal(detected.group.entries.map(({ path }) => path), ['repo/model.XML', 'repo/model.bin']);
+      const report = await detected.inspect();
+      equal(report.status, 'complete');
+      equal(report.graph.name, 'model & graph');
+      equal(report.graph.layers.map(({ type }) => type), ['Parameter', 'Const', 'Add', 'Result']);
+      equal(report.graph.edges[2], { fromLayer: 2, fromPort: 2, toLayer: 3, toPort: 0 });
+      equal(report.graph.interface, [
+        { direction: 'Input', layerId: 0, portId: 0, name: 'pixel,values', names: ['pixel,values', 'image'], shape: ['1..4', 2], dtype: 'FP32' },
+        { direction: 'Output', layerId: 3, portId: 0, name: 'scores', names: ['scores'], shape: [-1, 2], dtype: 'FP32' },
+      ]);
+      equal(report.weights.ranges, [{ layerId: 1, kind: 'Const', offset: 4, size: 8, status: 'validated' }]);
+    },
+    async 'keeps XML inspection available when the exact sibling is absent'() {
+      const input = selection(model, ['other/model.bin', 'repo/model.BIN', 'repo/Model.bin']);
+      const report = await registry.inspect(input, 'repo/model.XML');
+      equal(report.status, 'partial');
+      equal(report.warnings.map(({ code, path }) => [code, path]), [['openvino.missing_weights', 'repo/model.bin']]);
+      equal(report.weights.ranges[0].status, 'unverified');
+      equal(report.graph.layers.length, 4);
+    },
+    async 'reports a truncated BIN and rejects invalid declared ranges'() {
+      const short = selection(model, ['repo/model.bin'], 'repo/model.XML', 11);
+      const report = await registry.inspect(short, 'repo/model.XML');
+      equal(report.status, 'partial');
+      equal(report.warnings[0].code, 'openvino.weight_range_out_of_bounds');
+      equal(report.weights.ranges[0].status, 'out_of_bounds');
+      const overflowing = selection(model.replace('offset="4"', 'offset="9007199254740991"'), ['repo/model.bin']);
+      const invalid = await registry.inspect(overflowing, 'repo/model.XML');
+      equal(invalid.warnings[0].code, 'openvino.invalid_weight_range');
+    },
+    async 'reports legacy versions, nested graphs and unresolved edge ports'() {
+      const older = model.replace('version="11"', 'version="7"')
+        .replace('<layer id="2" name="add" type="Add" version="opset1">',
+          '<layer id="2" name="add" type="Loop"><body><layers><layer id="0" type="Const"/></layers></body>')
+        .replace('from-layer="2" from-port="2"', 'from-layer="2" from-port="8"');
+      const report = await registry.inspect(selection(older, ['repo/model.bin']), 'repo/model.XML');
+      equal(report.graph.layers.length, 4);
+      equal(report.weights.ranges.length, 1);
+      equal(report.status, 'partial');
+      equal(report.warnings.map(({ code }) => code), ['openvino.unsupported_version', 'openvino.invalid_edge', 'openvino.nested_graphs']);
+    },
+    async 'identifies renamed IR and ignores unrelated XML and raw BIN'() {
+      const renamed = await registry.detect(selection(model, ['repo/model.bin'], 'repo/model.data'), 'repo/model.data');
+      equal(renamed.format, 'openvino');
+      equal(renamed.group.entries.map(({ path }) => path), ['repo/model.data', 'repo/model.bin']);
+      for (const xml of ['<model/>', '<broken>', '<broken><!-- <net version="11"> -->']) {
+        equal(await registry.detect(selection(xml)), null);
+      }
+      equal(await registry.detect(createInputSet([new File([new Uint8Array(12)], 'model.bin')])), null);
+    },
+    async 'rejects malformed XML, DTDs and entity declarations'() {
+      const noClose = model.replace('</net>', '');
+      await rejects(() => registry.inspect(selection(noClose)), /Malformed model XML/);
+      for (const declaration of [
+        '<!DOCTYPE net SYSTEM "https://example.invalid/weights.dtd">',
+        '<!DOCTYPE net [<!ENTITY external SYSTEM "https://example.invalid/weights">]>',
+        '<!ENTITY external SYSTEM "https://example.invalid/weights">',
+      ]) {
+        const unsafe = model.replace('<net name=', `${declaration}<net name=`);
+        await rejects(() => registry.inspect(selection(unsafe)), /DTD and entity declarations are prohibited/);
+      }
+    },
+  };
+
+  const results = document.querySelector('#results');
+  const lines = [];
+  let failures = 0;
+  for (const [name, run] of Object.entries(tests)) {
+    try {
+      await run();
+      lines.push(`PASS ${name}`);
+    } catch (error) {
+      failures++;
+      lines.push(`FAIL ${name}\n${error.stack}`);
+    }
+  }
+  results.dataset.status = failures ? 'failed' : 'passed';
+  results.textContent = lines.join('\n');
+</script>
+</html>
