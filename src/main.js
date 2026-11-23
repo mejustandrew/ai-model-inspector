@@ -1,6 +1,5 @@
 import './style.css';
-import { parseGguf } from './ggufParser.js';
-import { parseOnnx } from './onnxParser.js';
+import { readDroppedFiles, resolveModelSelection } from './modelSelection.js';
 import {
   estimateInferenceResources,
   getDefaultInferenceSettings,
@@ -61,21 +60,20 @@ app.innerHTML = `
     <section class="panel upload-panel" id="upload-panel">
       <div class="upload-dropzones" id="upload-dropzones">
         <label class="dropzone" for="file-input" id="dropzone">
-          <input id="file-input" type="file" accept=".gguf,.onnx,application/octet-stream" multiple />
+          <input id="file-input" type="file" aria-label="Choose model files" multiple />
           <button class="dropzone-remove hidden" id="dropzone-remove" type="button" aria-label="Remove first model">
             X
           </button>
-          <span class="dropzone-title">Drop GGUF or ONNX files here</span>
-          <span class="dropzone-guidance">Use one file to inspect or two files to compare.</span>
+          <span class="dropzone-title">Drop model files here</span>
+          <span class="dropzone-guidance" id="dropzone-guidance">Select a model and any companion files, or two GGUF or two ONNX files to compare.</span>
           <span class="dropzone-button" aria-hidden="true">Choose files</span>
           <div class="dropzone-selection hidden" id="dropzone-selection">
             <span class="dropzone-file mono" id="dropzone-file"></span>
           </div>
-          <span class="dropzone-copy">Inspect metadata, explore model structure, compare files, and estimate inference RAM.</span>
           <span class="dropzone-copy">The files never leave your device.</span>
         </label>
         <label class="dropzone compare-dropzone hidden" for="compare-file-input" id="compare-dropzone">
-          <input id="compare-file-input" type="file" accept=".gguf,.onnx,application/octet-stream" />
+          <input id="compare-file-input" type="file" aria-label="Choose comparison model" />
           <button class="dropzone-remove hidden" id="compare-dropzone-remove" type="button" aria-label="Remove second model">
             X
           </button>
@@ -88,7 +86,9 @@ app.innerHTML = `
         </label>
       </div>
       <div class="upload-feedback">
-        <div class="status" id="status">Waiting for a GGUF or ONNX file.</div>
+        <button class="folder-button hidden" id="choose-folder" type="button">Choose folder</button>
+        <input id="folder-input" type="file" webkitdirectory multiple hidden />
+        <div class="status" id="status" role="status">Waiting for model files.</div>
         <div class="hash-status hidden mono" id="dropzone-hash">
           <span class="hash-label">SHA-256:</span>
           <span class="hash-value" id="dropzone-hash-value"></span>
@@ -151,6 +151,14 @@ app.innerHTML = `
       </div>
       <div class="panel-body">
         <div class="summary-grid" id="summary-grid"></div>
+        <div id="report-inputs" class="summary-list hidden">
+          <h3>Selected model files</h3>
+          <ul id="report-input-paths"></ul>
+        </div>
+        <div id="report-warnings" class="summary-list hidden">
+          <h3>Inspection warnings</h3>
+          <ul id="report-warning-list"></ul>
+        </div>
       </div>
         </section>
 
@@ -434,8 +442,12 @@ const themeToggle = document.querySelector('#theme-toggle');
 const motionToggle = document.querySelector('#motion-toggle');
 const fileInput = document.querySelector('#file-input');
 const compareFileInput = document.querySelector('#compare-file-input');
+const chooseFolderButton = document.querySelector('#choose-folder');
+const folderInput = document.querySelector('#folder-input');
 const uploadDropzones = document.querySelector('#upload-dropzones');
 const dropzone = document.querySelector('#dropzone');
+const dropzoneGuidance = document.querySelector('#dropzone-guidance');
+const initialDropzoneGuidance = dropzoneGuidance.textContent;
 const compareDropzone = document.querySelector('#compare-dropzone');
 const dropzoneSelection = document.querySelector('#dropzone-selection');
 const dropzoneFile = document.querySelector('#dropzone-file');
@@ -455,6 +467,10 @@ const resultsNavigationSummary = document.querySelector('#results-navigation-sum
 const resultsNavigationLinks = document.querySelector('#results-navigation-links');
 const summaryPanel = document.querySelector('#summary-panel');
 const summaryGrid = document.querySelector('#summary-grid');
+const reportInputs = document.querySelector('#report-inputs');
+const reportInputPaths = document.querySelector('#report-input-paths');
+const reportWarnings = document.querySelector('#report-warnings');
+const reportWarningList = document.querySelector('#report-warning-list');
 const resourcePanel = document.querySelector('#resource-panel');
 const resourceContextInput = document.querySelector('#resource-context');
 const resourceBatchInput = document.querySelector('#resource-batch');
@@ -502,11 +518,9 @@ const downloadJsonButton = document.querySelector('#download-json');
 const collapsiblePanels = document.querySelectorAll('.collapsible-panel');
 
 let latestResult = null;
-let latestFile = null;
-let pendingUploadMode = 'replace';
 let modelSlots = [null, null];
-let uploadPaneSplit = false;
 let activeFileToken = 0;
+let selectionPending = false;
 let hashWorker = null;
 let resultsNavigationPanels = [];
 let resultsNavigationFrame = 0;
@@ -524,6 +538,22 @@ const GRAPH_MAX_PARTICLE_SPEED = 0.24;
 const GRAPH_FRAME_INTERVAL = 1000 / 45;
 const THEME_STORAGE_KEY = 'ami-theme';
 const SVG_NAMESPACE = 'http://www.w3.org/2000/svg';
+const FORMAT_NAMES = {
+  gguf: 'GGUF',
+  onnx: 'ONNX',
+  safetensors: 'SafeTensors',
+  mlx: 'MLX',
+  npy: 'NumPy NPY',
+  npz: 'NumPy NPZ',
+  openvino: 'OpenVINO IR',
+  tflite: 'TensorFlow Lite',
+  coreml: 'Core ML',
+};
+const INSPECTION_STATUSES = {
+  complete: 'Complete',
+  partial: 'Partial',
+  unsupported: 'Unsupported',
+};
 let activeTraceMode = 'forward';
 
 function clamp(value, min, max) {
@@ -886,16 +916,17 @@ function expandAllPanels() {
   });
 }
 
-function toUserFacingError(error, file) {
+function toUserFacingError(error, path) {
+  const input = path ? `"${path}"` : 'one of the selected files';
   if (error && typeof error === 'object' && 'name' in error) {
     if (error.name === 'NotReadableError') {
       return new Error(
-        `The browser could not read "${file.name}". If it is being updated by another app, copy it to a regular local folder and try again.`
+        `The browser could not read ${input}. If it is being updated by another app, copy it to a regular local folder and try again.`
       );
     }
 
     if (error.name === 'AbortError') {
-      return new Error(`Reading "${file.name}" was interrupted. Please try again.`);
+      return new Error(`Reading ${input} was interrupted. Please try again.`);
     }
   }
 
@@ -1046,110 +1077,40 @@ function setTraceMode(mode) {
   }
 }
 
-function resetUploadSelection() {
-  dropzoneFile.textContent = '';
-  compareDropzoneFile.textContent = '';
-  dropzoneHashValue.textContent = '';
-  dropzoneSelection.classList.add('hidden');
-  compareDropzoneSelection.classList.add('hidden');
-  dropzoneRemoveButton.classList.add('hidden');
-  compareDropzoneRemoveButton.classList.add('hidden');
-  dropzoneHash.classList.add('hidden');
-  setCompareDropzoneVisible(false);
-  hashCancelButton.classList.add('hidden');
-  dropzoneHashValue.removeAttribute('role');
-  dropzoneHashValue.removeAttribute('tabindex');
-  dropzoneHashValue.removeAttribute('aria-disabled');
-  dropzoneHashValue.classList.remove('hash-action-text');
-}
-
-function setCompareDropzoneVisible(visible) {
-  uploadPaneSplit = visible;
-  compareDropzone.classList.toggle('hidden', !visible);
-  uploadDropzones.classList.toggle('has-compare-dropzone', visible);
-  fileInput.multiple = !visible;
-}
-
-function setUploadSlot(index, file, result) {
-  modelSlots[index] = file && result ? { file, result } : null;
-}
-
-function resetUploadSlots() {
-  modelSlots = [null, null];
+function isLegacyFormat(format) {
+  return format === 'gguf' || format === 'onnx';
 }
 
 function renderSlotSelections(showCompare = false) {
-  const leftFile = modelSlots[0]?.file;
-  const rightFile = modelSlots[1]?.file;
+  const leftPath = modelSlots[0]?.group.primary.path;
+  const rightPath = modelSlots[1]?.group.primary.path;
 
-  dropzoneFile.textContent = leftFile ? leftFile.name : '';
-  dropzoneSelection.classList.toggle('hidden', !leftFile);
-  dropzoneRemoveButton.classList.toggle('hidden', !leftFile);
-  compareDropzoneFile.textContent = rightFile ? rightFile.name : '';
-  compareDropzoneSelection.classList.toggle('hidden', !rightFile);
-  compareDropzoneRemoveButton.classList.toggle('hidden', !rightFile);
-  setCompareDropzoneVisible(showCompare || Boolean(rightFile));
+  dropzoneFile.textContent = leftPath ?? '';
+  dropzoneSelection.classList.toggle('hidden', !leftPath);
+  dropzoneRemoveButton.classList.toggle('hidden', !leftPath);
+  compareDropzoneFile.textContent = rightPath ?? '';
+  compareDropzoneSelection.classList.toggle('hidden', !rightPath);
+  compareDropzoneRemoveButton.classList.toggle('hidden', !rightPath);
+  compareDropzone.classList.toggle('hidden', !showCompare);
+  uploadDropzones.classList.toggle('has-compare-dropzone', showCompare);
+  dropzoneGuidance.textContent = showCompare
+    ? 'Select one model and any companion files for this pane.'
+    : initialDropzoneGuidance;
 }
 
-function renderUploadSelection(files, hashState = { phase: 'idle' }) {
-  const selectedFiles = Array.isArray(files) ? files : [files];
-  dropzoneFile.textContent = selectedFiles[0]?.name || '';
-  dropzoneRemoveButton.classList.toggle('hidden', !modelSlots[0]);
-  compareDropzoneFile.textContent = selectedFiles[1]?.name || modelSlots[1]?.file.name || '';
-  compareDropzoneSelection.classList.toggle('hidden', !compareDropzoneFile.textContent);
-  compareDropzoneRemoveButton.classList.toggle('hidden', !modelSlots[1]);
-  setCompareDropzoneVisible(uploadPaneSplit || selectedFiles.length > 1 || Boolean(modelSlots[1]));
-
-  if (selectedFiles.length !== 1) {
-    dropzoneHash.classList.add('hidden');
-    hashCancelButton.classList.add('hidden');
-    dropzoneSelection.classList.remove('hidden');
-    return;
+function renderHashState(phase, text = '') {
+  const canCalculate = phase === 'ready' || phase === 'error';
+  dropzoneHash.classList.toggle('hidden', !phase);
+  hashCancelButton.classList.toggle('hidden', phase !== 'hashing');
+  dropzoneHashValue.textContent = phase === 'ready' ? 'Click to calculate' : text;
+  dropzoneHashValue.classList.toggle('hash-action-text', canCalculate);
+  if (canCalculate) {
+    dropzoneHashValue.setAttribute('role', 'button');
+    dropzoneHashValue.tabIndex = 0;
+  } else {
+    dropzoneHashValue.removeAttribute('role');
+    dropzoneHashValue.removeAttribute('tabindex');
   }
-
-  dropzoneHash.classList.remove('hidden');
-  dropzoneHashValue.removeAttribute('aria-disabled');
-
-  switch (hashState.phase) {
-    case 'ready':
-      dropzoneHashValue.textContent = 'Click to calculate';
-      hashCancelButton.classList.add('hidden');
-      dropzoneHashValue.setAttribute('role', 'button');
-      dropzoneHashValue.setAttribute('tabindex', '0');
-      dropzoneHashValue.classList.add('hash-action-text');
-      break;
-    case 'hashing':
-      dropzoneHashValue.textContent = `calculating... ${hashState.progressText}`;
-      hashCancelButton.classList.remove('hidden');
-      dropzoneHashValue.removeAttribute('role');
-      dropzoneHashValue.removeAttribute('tabindex');
-      dropzoneHashValue.setAttribute('aria-disabled', 'true');
-      dropzoneHashValue.classList.remove('hash-action-text');
-      break;
-    case 'complete':
-      dropzoneHashValue.textContent = hashState.value;
-      hashCancelButton.classList.add('hidden');
-      dropzoneHashValue.removeAttribute('role');
-      dropzoneHashValue.removeAttribute('tabindex');
-      dropzoneHashValue.classList.remove('hash-action-text');
-      break;
-    case 'error':
-      dropzoneHashValue.textContent = `unavailable: ${hashState.message}`;
-      hashCancelButton.classList.add('hidden');
-      dropzoneHashValue.setAttribute('role', 'button');
-      dropzoneHashValue.setAttribute('tabindex', '0');
-      dropzoneHashValue.classList.add('hash-action-text');
-      break;
-    default:
-      dropzoneHashValue.textContent = 'Click to calculate';
-      hashCancelButton.classList.add('hidden');
-      dropzoneHashValue.setAttribute('role', 'button');
-      dropzoneHashValue.setAttribute('tabindex', '0');
-      dropzoneHashValue.classList.add('hash-action-text');
-      break;
-  }
-
-  dropzoneSelection.classList.remove('hidden');
 }
 
 function terminateHashWorker() {
@@ -1173,19 +1134,17 @@ function formatHashProgress(processedBytes, totalBytes) {
 function startHashing(file, fileToken, result) {
   terminateHashWorker();
   hashWorker = new Worker(new URL('./hashWorker.js', import.meta.url), { type: 'module' });
+  const worker = hashWorker;
 
   hashWorker.onmessage = (event) => {
-    if (fileToken !== activeFileToken) {
+    if (fileToken !== activeFileToken || hashWorker !== worker) {
       return;
     }
 
     const message = event.data ?? {};
 
     if (message.type === 'progress') {
-      renderUploadSelection(file, {
-        phase: 'hashing',
-        progressText: formatHashProgress(message.processedBytes, message.totalBytes),
-      });
+      renderHashState('hashing', `calculating... ${formatHashProgress(message.processedBytes, message.totalBytes)}`);
       return;
     }
 
@@ -1194,41 +1153,38 @@ function startHashing(file, fileToken, result) {
         algorithm: message.algorithm,
         value: message.value,
       };
-      renderUploadSelection(file, { phase: 'complete', value: message.value });
+      renderHashState('complete', message.value);
       terminateHashWorker();
       return;
     }
 
     if (message.type === 'error') {
-      renderUploadSelection(file, { phase: 'error', message: message.message });
+      renderHashState('error', `Unavailable: ${message.message}`);
       terminateHashWorker();
     }
   };
 
   hashWorker.onerror = () => {
-    if (fileToken !== activeFileToken) {
+    if (fileToken !== activeFileToken || hashWorker !== worker) {
       return;
     }
 
-    renderUploadSelection(file, {
-      phase: 'error',
-      message: 'The browser could not start the hashing worker.',
-    });
+    renderHashState('error', 'Unavailable: the browser could not start the hashing worker.');
     terminateHashWorker();
   };
 
-  renderUploadSelection(file, { phase: 'hashing', progressText: '0%' });
+  renderHashState('hashing', 'calculating... 0%');
   hashWorker.postMessage({ type: 'hash', file });
 }
 
-function renderSummary(result, file) {
+function renderSummary(result, { file, path }) {
   summaryGrid.innerHTML = '';
 
   const cards =
     result.kind === 'gguf'
       ? [
           ['Format', 'GGUF'],
-          ['File', file.name],
+          ['File', path],
           ['Version', String(result.header.version)],
           ['Metadata entries', String(result.header.metadataCount)],
           ['Tensor count', String(result.header.tensorCount)],
@@ -1237,7 +1193,7 @@ function renderSummary(result, file) {
         ]
       : [
           ['Format', 'ONNX'],
-          ['File', file.name],
+          ['File', path],
           ['IR version', result.header.irVersion],
           ['Opsets', String(result.header.opsetCount)],
           ['Metadata entries', String(result.header.metadataCount)],
@@ -1416,7 +1372,7 @@ function renderMetadata(entries) {
     const typeCell = document.createElement('td');
     typeCell.textContent = entry.arrayElementTypeName
       ? `${entry.valueTypeName}<${entry.arrayElementTypeName}>`
-      : entry.valueTypeName;
+      : entry.valueTypeName ?? (Array.isArray(entry.value) ? 'array' : typeof entry.value);
 
     const valueCell = document.createElement('td');
     valueCell.className = 'value-cell';
@@ -1450,6 +1406,13 @@ function renderMetadata(entries) {
     valueCell.append(valueContent, copyButton);
     row.append(keyCell, typeCell, valueCell);
     metadataBody.append(row);
+  }
+
+  if (!visibleEntries.length) {
+    const row = metadataBody.insertRow();
+    const cell = row.insertCell();
+    cell.colSpan = 3;
+    cell.textContent = entries.length ? 'No matching metadata.' : 'No metadata available.';
   }
 
   metadataPanel.classList.remove('hidden');
@@ -2032,24 +1995,28 @@ function appendCompareValueCell(row, value, statusKey) {
   row.append(cell);
 }
 
-function renderComparison(leftResult, leftFile, rightResult, rightFile) {
-  const rows = buildComparisonRows(leftResult, leftFile, rightResult, rightFile);
+function renderComparison(left, right) {
+  const leftFile = left.group.primary.file;
+  const rightFile = right.group.primary.file;
+  const leftPath = left.group.primary.path;
+  const rightPath = right.group.primary.path;
+  const rows = buildComparisonRows(left.result, leftFile, right.result, rightFile);
   const commonCount = rows.filter((row) => row.statusKey === 'common').length;
   const changedCount = rows.filter((row) => row.statusKey === 'changed').length;
   const leftOnlyCount = rows.filter((row) => row.statusKey === 'left-only').length;
   const rightOnlyCount = rows.filter((row) => row.statusKey === 'right-only').length;
 
-  compareSubtitle.textContent = `${leftFile.name} compared with ${rightFile.name}.`;
-  compareLeftTitle.textContent = leftFile.name;
-  compareRightTitle.textContent = rightFile.name;
+  compareSubtitle.textContent = `${leftPath} compared with ${rightPath}.`;
+  compareLeftTitle.textContent = leftPath;
+  compareRightTitle.textContent = rightPath;
   compareSummaryGrid.innerHTML = '';
   compareBody.innerHTML = '';
 
   [
     ['Common entries', commonCount.toLocaleString()],
     ['Different values', changedCount.toLocaleString()],
-    [`Only in ${leftFile.name}`, leftOnlyCount.toLocaleString()],
-    [`Only in ${rightFile.name}`, rightOnlyCount.toLocaleString()],
+    [`Only in ${leftPath}`, leftOnlyCount.toLocaleString()],
+    [`Only in ${rightPath}`, rightOnlyCount.toLocaleString()],
   ].forEach(([label, value]) => {
     compareSummaryGrid.append(createSummaryCard(label, value));
   });
@@ -2069,7 +2036,7 @@ function renderComparison(leftResult, leftFile, rightResult, rightFile) {
   }
 
   comparePanel.classList.remove('hidden');
-  renderResultsNavigation(`${leftFile.name} compared with ${rightFile.name}.`);
+  renderResultsNavigation(`${leftPath} compared with ${rightPath}.`);
 }
 
 function resetPanels() {
@@ -2089,56 +2056,51 @@ function resetPanels() {
   detailPanel.classList.add('hidden');
 }
 
-function renderResult(result, file) {
-  renderSummary(result, file);
-  renderResourceEstimate(result, true);
+function renderReportList(section, list, values) {
+  const content = document.createDocumentFragment();
+  for (const value of values) {
+    const item = document.createElement('li');
+    item.textContent = value;
+    content.append(item);
+  }
+  list.replaceChildren(content);
+  section.classList.toggle('hidden', !values.length);
+}
 
-  metadataTitle.textContent = result.kind === 'gguf' ? 'Metadata' : 'Model Properties';
-  metadataSubtitle.textContent =
-    result.kind === 'gguf'
-      ? 'Search extracted key-value pairs.'
-      : 'Search model properties and ONNX metadata.';
+function renderResult({ result, group }) {
+  const { primary, entries } = group;
+  const { path } = primary;
+  const inputPaths = entries.length > 1 ? entries.map((entry) => entry.path) : [];
+  const warnings = result.warnings.map((warning) =>
+    warning.path ? `${warning.message} (${warning.path})` : warning.message);
+  renderReportList(reportInputs, reportInputPaths, inputPaths);
+  renderReportList(reportWarnings, reportWarningList, warnings);
+
+  if (isLegacyFormat(result.format)) {
+    renderSummary(result, primary);
+    renderResourceEstimate(result, true);
+    if (result.format === 'gguf') {
+      renderGgufTensors(result.tensors);
+    } else {
+      renderGraphIo(result.graph.interface);
+      renderDependencyTrace(result.graph.dependencyTrace);
+      renderOnnxNodes(result.graph.nodes);
+    }
+  } else {
+    summaryGrid.replaceChildren(
+      createSummaryCard('Format', FORMAT_NAMES[result.format]),
+      createSummaryCard('File', path),
+      createSummaryCard('Inspection', INSPECTION_STATUSES[result.status]),
+    );
+    summaryPanel.classList.remove('hidden');
+  }
+
+  metadataTitle.textContent = result.format === 'onnx' ? 'Model Properties' : 'Metadata';
+  metadataSubtitle.textContent = result.format === 'onnx'
+    ? 'Search model properties and ONNX metadata.'
+    : 'Search extracted key-value pairs.';
   renderMetadata(result.metadataEntries);
-
-  if (result.kind === 'gguf') {
-    graphIoPanel.classList.add('hidden');
-    renderGgufTensors(result.tensors);
-    renderResultsNavigation(`${file.name} model report.`);
-    return;
-  }
-
-  renderGraphIo(result.graph.interface);
-  renderDependencyTrace(result.graph.dependencyTrace);
-  renderOnnxNodes(result.graph.nodes);
-  renderResultsNavigation(`${file.name} model report.`);
-}
-
-async function parseModelFile(file) {
-  const lowerName = file.name.toLowerCase();
-
-  if (lowerName.endsWith('.gguf')) {
-    return parseGguf(file);
-  }
-
-  if (lowerName.endsWith('.onnx')) {
-    return parseOnnx(file);
-  }
-
-  throw new Error('Unsupported file type. Please choose a .gguf or .onnx file.');
-}
-
-function getSupportedModelFormat(file) {
-  const lowerName = file.name.toLowerCase();
-
-  if (lowerName.endsWith('.gguf')) {
-    return 'gguf';
-  }
-
-  if (lowerName.endsWith('.onnx')) {
-    return 'onnx';
-  }
-
-  return null;
+  renderResultsNavigation(`${path} model report.`);
 }
 
 function setStatus(message, isError = false) {
@@ -2146,277 +2108,167 @@ function setStatus(message, isError = false) {
   status.dataset.state = isError ? 'error' : 'normal';
 }
 
-function getReadyHashState(result) {
-  return result.fileHash
-    ? { phase: 'complete', value: result.fileHash }
-    : { phase: 'ready' };
+function getHashFile() {
+  const slot = modelSlots[0];
+  if (!slot || !isLegacyFormat(latestResult?.format) || slot.group.entries.length !== 1) {
+    return null;
+  }
+  return slot.group.primary.file;
 }
 
-function resetActiveModelState() {
-  latestResult = null;
-  latestFile = null;
-  resetUploadSlots();
+function restoreHashState() {
+  if (!getHashFile()) {
+    renderHashState();
+  } else if (latestResult.fileHash) {
+    renderHashState('complete', latestResult.fileHash.value);
+  } else {
+    renderHashState('ready');
+  }
 }
 
-function resetFileInput() {
-  fileInput.value = '';
-  compareFileInput.value = '';
-  pendingUploadMode = 'replace';
-  fileInput.multiple = !uploadDropzones.classList.contains('has-compare-dropzone');
-}
-
-function renderSingleModelState(slot, removedFileName = '') {
-  terminateHashWorker();
-  resetUploadSlots();
-  latestResult = slot.result;
-  latestFile = slot.file;
-  setUploadSlot(0, slot.file, slot.result);
-  uploadPaneSplit = false;
-  renderUploadSelection(slot.file, getReadyHashState(slot.result));
+function renderModelSlots(showCompare = isLegacyFormat(modelSlots[0]?.result.format)) {
+  const [left, right] = modelSlots;
+  latestResult = right ? null : left?.result ?? null;
   resetPanels();
-  renderResult(slot.result, slot.file);
-  setStatus(
-    removedFileName
-      ? `Removed ${removedFileName}. Showing ${slot.file.name}.`
-      : `Showing ${slot.file.name}.`
-  );
-  resetFileInput();
+  renderSlotSelections(showCompare);
+  if (right) {
+    renderComparison(left, right);
+  } else if (left) {
+    renderResult(left);
+  }
 }
 
 function removeUploadSlot(slotIndex) {
-  const removedSlot = modelSlots[slotIndex];
-  if (!removedSlot) {
-    return;
-  }
+  const removed = modelSlots[slotIndex];
+  if (!removed) return;
 
-  const remainingSlot = modelSlots[slotIndex === 0 ? 1 : 0];
-
-  if (remainingSlot) {
-    renderSingleModelState(remainingSlot, removedSlot.file.name);
-    return;
-  }
-
+  activeFileToken += 1;
+  selectionPending = false;
   terminateHashWorker();
-  resetActiveModelState();
-  resetUploadSelection();
-  resetPanels();
-  setStatus('Waiting for a GGUF or ONNX file.');
-  resetFileInput();
+  const remaining = modelSlots[slotIndex === 0 ? 1 : 0];
+  modelSlots = [remaining, null];
+  renderModelSlots(false);
+  restoreHashState();
+  setStatus(remaining
+    ? `Removed ${removed.group.primary.path}. Showing ${remaining.group.primary.path}.`
+    : 'Waiting for model files.');
 }
 
-async function handleSlotReplacement(file, slotIndex) {
-  const otherSlot = modelSlots[slotIndex === 0 ? 1 : 0];
-  const nextFormat = getSupportedModelFormat(file);
+function assertComparable(leftFormat, rightFormat) {
+  if (leftFormat !== rightFormat || !isLegacyFormat(leftFormat)) {
+    throw new Error('Comparison requires two GGUF models or two ONNX models.');
+  }
+}
 
-  if (!nextFormat) {
-    setStatus('Unsupported file type. Please choose a .gguf or .onnx file.', true);
-    resetFileInput();
+async function inspectCandidate(candidate) {
+  let result;
+  try {
+    result = await candidate.inspect();
+  } catch (error) {
+    const path = candidate.group.primary.path;
+    throw new Error(`Could not inspect ${path}. ${toUserFacingError(error, path).message}`);
+  }
+  return { group: candidate.group, result };
+}
+
+function reportSelectionStatus() {
+  const [left, right] = modelSlots;
+  const path = left.group.primary.path;
+  if (right) {
+    setStatus(`Compared ${path} with ${right.group.primary.path}.`);
     return;
   }
-
-  if (slotIndex === 1 && !modelSlots[0]) {
-    setStatus('Choose a first model before adding a comparison model.', true);
-    resetFileInput();
-    return;
-  }
-
-  if (otherSlot && getSupportedModelFormat(otherSlot.file) !== nextFormat) {
-    setStatus('Comparison requires two models of the same format: two GGUF files or two ONNX files.', true);
-    resetFileInput();
-    return;
-  }
-
-  const fileToken = activeFileToken + 1;
-  activeFileToken = fileToken;
-  terminateHashWorker();
-  dropzoneHash.classList.add('hidden');
-  hashCancelButton.classList.add('hidden');
-
-  if (slotIndex === 0) {
-    dropzoneFile.textContent = file.name;
-    dropzoneSelection.classList.remove('hidden');
+  const { result } = left;
+  if (result.status === 'partial') {
+    setStatus(`Partial inspection of ${path}. See inspection warnings.`);
+  } else if (result.status === 'unsupported') {
+    setStatus(`Unsupported model structure in ${path}. See inspection warnings.`);
+  } else if (result.format === 'gguf') {
+    setStatus(`Parsed ${result.header.metadataCount} metadata entries from ${path}.`);
+  } else if (result.format === 'onnx') {
+    setStatus(`Parsed ${result.header.nodeCount} graph nodes and ${result.header.metadataCount} metadata entries from ${path}.`);
   } else {
-    compareDropzoneFile.textContent = file.name;
-    compareDropzoneSelection.classList.remove('hidden');
-  }
-
-  setCompareDropzoneVisible(true);
-  setStatus(`Reading ${file.name}...`);
-
-  try {
-    const result = await parseModelFile(file);
-    if (fileToken !== activeFileToken) {
-      return;
-    }
-
-    if (otherSlot && otherSlot.result.kind !== result.kind) {
-      throw new Error('Comparison requires two models of the same parsed format.');
-    }
-
-    setUploadSlot(slotIndex, file, result);
-    renderSlotSelections(true);
-    resetPanels();
-
-    if (modelSlots[0] && modelSlots[1]) {
-      latestResult = null;
-      latestFile = null;
-      renderComparison(modelSlots[0].result, modelSlots[0].file, modelSlots[1].result, modelSlots[1].file);
-      setStatus(`Compared ${modelSlots[0].file.name} with ${modelSlots[1].file.name}.`);
-      return;
-    }
-
-    latestResult = result;
-    latestFile = file;
-    renderResult(result, file);
-
-    if (result.kind === 'gguf') {
-      setStatus(`Parsed ${result.header.metadataCount} metadata entries from ${file.name}.`);
-    } else {
-      setStatus(
-        `Parsed ${result.header.nodeCount} graph nodes and ${result.header.metadataCount} metadata entries from ${file.name}.`
-      );
-    }
-  } catch (error) {
-    if (fileToken !== activeFileToken) {
-      return;
-    }
-
-    renderSlotSelections(true);
-    setStatus(toUserFacingError(error, file).message, true);
-  } finally {
-    resetFileInput();
+    setStatus(`Inspected ${path} as ${FORMAT_NAMES[result.format]}.`);
   }
 }
 
-async function handleFiles(files, mode = 'replace') {
-  const selectedFiles = Array.from(files).filter(Boolean);
-
-  if (selectedFiles.length === 0) {
-    resetFileInput();
-    return;
-  }
-
-  if (mode === 'replace-left' || mode === 'replace-right') {
-    if (selectedFiles.length !== 1) {
-      setStatus('Choose one model for this pane.', true);
-      resetFileInput();
-      return;
-    }
-
-    await handleSlotReplacement(selectedFiles[0], mode === 'replace-left' ? 0 : 1);
-    return;
-  }
-
-  if (selectedFiles.length > 2) {
-    resetActiveModelState();
-    terminateHashWorker();
-    resetUploadSelection();
-    resetPanels();
-    setStatus('Please choose one model to inspect or two models to compare.', true);
-    resetFileInput();
-    return;
-  }
-
-  const formats = selectedFiles.map(getSupportedModelFormat);
-  if (formats.some((format) => !format)) {
-    resetActiveModelState();
-    terminateHashWorker();
-    resetUploadSelection();
-    resetPanels();
-    setStatus('Unsupported file type. Please choose .gguf or .onnx files.', true);
-    resetFileInput();
-    return;
-  }
-
-  if (new Set(formats).size > 1) {
-    resetActiveModelState();
-    terminateHashWorker();
-    resetUploadSelection();
-    resetPanels();
-    setStatus('Comparison requires two models of the same format: two GGUF files or two ONNX files.', true);
-    resetFileInput();
-    return;
-  }
-
-  const fileToken = activeFileToken + 1;
-  activeFileToken = fileToken;
+async function handleFiles(readFiles, slotIndex = null) {
+  const fileToken = ++activeFileToken;
+  const isCurrent = () => fileToken === activeFileToken;
+  selectionPending = true;
   terminateHashWorker();
-  latestFile = selectedFiles.length === 1 ? selectedFiles[0] : null;
-  renderUploadSelection(selectedFiles, { phase: 'ready' });
-  setStatus(
-    selectedFiles.length === 1
-      ? `Reading ${selectedFiles[0].name}...`
-      : `Reading ${selectedFiles[0].name} and ${selectedFiles[1].name}...`
-  );
+  renderHashState();
+  setStatus('Checking selected files…');
 
   try {
-    const results = await Promise.all(selectedFiles.map((file) => parseModelFile(file)));
-    if (fileToken !== activeFileToken) {
-      return;
+    const selectedFiles = await readFiles(isCurrent);
+    if (!isCurrent()) return;
+    if (!selectedFiles.length) throw new Error('No model files were selected.');
+    const candidates = await resolveModelSelection(selectedFiles, { isCurrent });
+    if (!isCurrent()) return;
+    if (!candidates.length) throw new Error('No supported model file was found in this selection.');
+
+    const [first, second] = candidates;
+    if (candidates.length > 2 || (slotIndex !== null && second)) {
+      throw new Error(slotIndex === null
+        ? 'Multiple models found. Choose one model or two GGUF or two ONNX models for comparison.'
+        : 'Multiple models found. Choose one model and its companion files for this pane.');
+    }
+    if (second) assertComparable(first.format, second.format);
+    if (slotIndex !== null) {
+      const other = modelSlots[slotIndex === 0 ? 1 : 0];
+      if (slotIndex === 1 && !other) throw new Error('Choose a first model before adding a comparison model.');
+      if (other) assertComparable(first.format, other.result.format);
     }
 
-    resetPanels();
+    setStatus(second
+      ? `Reading ${first.group.primary.path} and ${second.group.primary.path}…`
+      : `Reading ${first.group.primary.path}…`);
+    const slots = await Promise.all(candidates.map(inspectCandidate));
+    if (!isCurrent()) return;
 
-    if (results.length === 1) {
-      const [result] = results;
-      const [file] = selectedFiles;
-      latestResult = result;
-      latestFile = file;
-      setUploadSlot(0, file, result);
-      setUploadSlot(1, null, null);
-      renderResult(result, file);
-      renderSlotSelections(true);
-
-      if (result.kind === 'gguf') {
-        setStatus(`Parsed ${result.header.metadataCount} metadata entries from ${file.name}.`);
-      } else {
-        setStatus(
-          `Parsed ${result.header.nodeCount} graph nodes and ${result.header.metadataCount} metadata entries from ${file.name}.`
-        );
-      }
-
-      return;
+    if (slotIndex === null) {
+      modelSlots = [slots[0], slots[1] ?? null];
+    } else {
+      modelSlots[slotIndex] = slots[0];
     }
-
-    const [leftResult, rightResult] = results;
-    if (leftResult.kind !== rightResult.kind) {
-      throw new Error('Comparison requires two models of the same parsed format.');
-    }
-
-    latestResult = null;
-    latestFile = null;
-    setUploadSlot(0, selectedFiles[0], leftResult);
-    setUploadSlot(1, selectedFiles[1], rightResult);
-    renderSlotSelections(true);
-    renderComparison(leftResult, selectedFiles[0], rightResult, selectedFiles[1]);
-    setStatus(`Compared ${selectedFiles[0].name} with ${selectedFiles[1].name}.`);
+    renderModelSlots();
+    reportSelectionStatus();
   } catch (error) {
-    if (fileToken !== activeFileToken) {
-      return;
+    if (isCurrent()) {
+      setStatus(toUserFacingError(error).message, true);
     }
-    resetActiveModelState();
-    resetUploadSelection();
-    resetPanels();
-    setStatus(toUserFacingError(error, selectedFiles[0]).message, true);
   } finally {
-    resetFileInput();
+    if (isCurrent()) {
+      selectionPending = false;
+      restoreHashState();
+    }
   }
 }
 
-fileInput.addEventListener('click', (event) => {
-  event.stopPropagation();
-});
+function getPrimaryUploadSlot() {
+  return uploadDropzones.classList.contains('has-compare-dropzone') ? 0 : null;
+}
+
+function handleFileInput(event, slotIndex) {
+  const input = event.currentTarget;
+  const files = Array.from(input.files);
+  input.value = '';
+  if (files.length) handleFiles(() => files, slotIndex);
+}
 
 fileInput.addEventListener('change', (event) => {
-  handleFiles(event.target.files, pendingUploadMode);
-});
-
-compareFileInput.addEventListener('click', (event) => {
-  event.stopPropagation();
+  handleFileInput(event, getPrimaryUploadSlot());
 });
 
 compareFileInput.addEventListener('change', (event) => {
-  handleFiles(event.target.files, 'replace-right');
+  handleFileInput(event, 1);
+});
+
+chooseFolderButton.classList.toggle('hidden', !('webkitdirectory' in folderInput));
+chooseFolderButton.addEventListener('click', () => folderInput.click());
+folderInput.addEventListener('change', (event) => {
+  handleFileInput(event, getPrimaryUploadSlot());
 });
 
 dropzoneRemoveButton.addEventListener('click', (event) => {
@@ -2453,7 +2305,7 @@ detailFilter.addEventListener('input', () => {
 
 [resourceContextInput, resourceBatchInput].forEach((input) => {
   input.addEventListener('change', () => {
-    if (latestResult) {
+    if (isLegacyFormat(latestResult?.format) && latestResult.capabilities.memory) {
       renderResourceEstimate(latestResult);
     }
   });
@@ -2468,11 +2320,12 @@ traceBackwardButton.addEventListener('click', () => {
 });
 
 function maybeStartHashCalculation() {
-  if (!latestFile || !latestResult || hashWorker || latestResult.fileHash) {
+  const file = getHashFile();
+  if (selectionPending || !file || hashWorker || latestResult.fileHash) {
     return;
   }
 
-  startHashing(latestFile, activeFileToken, latestResult);
+  startHashing(file, activeFileToken, latestResult);
 }
 
 dropzoneHashValue.addEventListener('click', (event) => {
@@ -2493,12 +2346,12 @@ hashCancelButton.addEventListener('click', (event) => {
   event.preventDefault();
   event.stopPropagation();
 
-  if (!latestFile || !hashWorker) {
+  if (!hashWorker) {
     return;
   }
 
   terminateHashWorker();
-  renderUploadSelection(latestFile, { phase: 'ready' });
+  restoreHashState();
 });
 
 downloadJsonButton.addEventListener('click', () => {
@@ -2506,13 +2359,19 @@ downloadJsonButton.addEventListener('click', () => {
     return;
   }
 
-  const blob = new Blob([JSON.stringify(latestResult, null, 2)], {
+  const report = isLegacyFormat(latestResult.format) ? latestResult : {
+    ...latestResult,
+    inputs: modelSlots[0].group.entries.map(({ path }) => path),
+  };
+  const blob = new Blob([JSON.stringify(report, null, 2)], {
     type: 'application/json',
   });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = latestResult.kind === 'onnx' ? 'onnx-metadata.json' : 'gguf-metadata.json';
+  link.download = isLegacyFormat(report.format)
+    ? `${report.format}-metadata.json`
+    : `${report.format}-report.json`;
   link.click();
   URL.revokeObjectURL(url);
 });
@@ -2535,21 +2394,12 @@ downloadJsonButton.addEventListener('click', () => {
   });
 });
 
-dropzone.addEventListener('click', () => {
-  const isSplit = uploadDropzones.classList.contains('has-compare-dropzone');
-  pendingUploadMode = isSplit ? 'replace-left' : 'replace';
-  fileInput.multiple = !isSplit;
-});
-
 dropzone.addEventListener('drop', (event) => {
-  const isSplit = uploadDropzones.classList.contains('has-compare-dropzone');
-  pendingUploadMode = isSplit ? 'replace-left' : 'replace';
-  fileInput.multiple = !isSplit;
-  handleFiles(event.dataTransfer.files, pendingUploadMode);
+  handleFiles((isCurrent) => readDroppedFiles(event.dataTransfer, isCurrent), getPrimaryUploadSlot());
 });
 
 compareDropzone.addEventListener('drop', (event) => {
-  handleFiles(event.dataTransfer.files, 'replace-right');
+  handleFiles((isCurrent) => readDroppedFiles(event.dataTransfer, isCurrent), 1);
 });
 
 collapsiblePanels.forEach((panel) => {

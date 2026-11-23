@@ -51,3 +51,8 @@ Pending tasks and their prerequisites are listed in the implementation plan. Com
 
 - Standalone `.mlmodel` files use an extension hint and protobuf envelope validation. The inspector reports model type, declared interfaces and metadata through bounded reads that skip the model payload. Core ML packages and payload interpretation are outside this scope.
 - All 57 tests passed. Apple sample download was unavailable, so Core ML was verified with generated protobuf inputs. TFLite commit `0e97b5b`. Commit subject is `FORMAT-06 Inspect Core ML model metadata`.
+
+### UX-01
+
+- Homepage resolves standalone models and local bundles, retains exact relative paths, and rejects conflicting companion claims. Folder picker and folder drag support depend on browser APIs. Selection tokens cover traversals and parser awaits. Legacy comparison, replacement, file hashing, and JSON remain available.
+- Generic single reports expose format, status, warnings and metadata. All 62 tests, production build, and five Chrome selection tests passed (`/test/modelSelection.html` through Vite dev). Core ML commit `6490339`. Commit subject is `UX-01 Connect local files and folders to the parser registry`.

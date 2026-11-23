@@ -620,6 +620,10 @@ body {
   padding: 1rem 0.5rem 0.25rem;
 }
 
+.folder-button {
+  margin-bottom: 0.7rem;
+}
+
 .hash-action-text {
   cursor: pointer;
   text-decoration: underline;
@@ -634,6 +638,7 @@ body {
 
 .status {
   color: var(--muted);
+  overflow-wrap: anywhere;
 }
 
 .hash-status {
@@ -679,6 +684,20 @@ body {
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 1rem;
   padding: 1rem;
+}
+
+.summary-list {
+  padding: 0 1rem 1rem;
+  overflow-wrap: anywhere;
+}
+
+.summary-list h3 {
+  margin-bottom: 0.4rem;
+}
+
+.summary-list ul {
+  margin: 0;
+  padding-inline-start: 1.4rem;
 }
 
 .summary-card {

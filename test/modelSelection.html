@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Model Inspector selection tests</title>
+<pre id="results" data-status="running">Running selection tests…</pre>
+<iframe title="Model Inspector under test" style="width: 100%; height: 600px;"></iframe>
+<script type="module">
+  const results = document.querySelector('#results');
+  const frame = document.querySelector('iframe');
+  const loaded = new Promise((resolve) => frame.addEventListener('load', resolve, { once: true }));
+  frame.src = '/';
+  await loaded;
+  const view = frame.contentWindow;
+  const select = (id) => frame.contentDocument.getElementById(id);
+  const text = (id) => select(id).textContent;
+  const shown = (id) => !select(id).classList.contains('hidden');
+  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  function assert(condition, message) {
+    if (!condition) throw new Error(message);
+  }
+
+  async function until(condition, message) {
+    for (let i = 0; i < 120; i += 1) {
+      if (condition()) return;
+      await pause(20);
+    }
+    throw new Error(message + ' Status: ' + text('status'));
+  }
+
+  function browse(id, ...files) {
+    const input = select(id);
+    Object.defineProperty(input, 'files', { configurable: true, value: files });
+    input.dispatchEvent(new view.Event('change'));
+    delete input.files;
+  }
+
+  function drop(id, transfer) {
+    const event = new view.Event('drop', { bubbles: true, cancelable: true });
+    Object.defineProperty(event, 'dataTransfer', { value: transfer });
+    select(id).dispatchEvent(event);
+    assert(event.defaultPrevented, 'Dropped files should stay in the inspector.');
+  }
+
+  const makeFile = (name, ...parts) => new view.File(parts, name);
+  const onnx = (name) => makeFile(name, Uint8Array.of(0x08, 8, 0x3a, 3, 0x12, 1, 0x67));
+
+  function gguf(name) {
+    const bytes = new Uint8Array(24);
+    bytes.set([71, 71, 85, 70, 3]);
+    return makeFile(name, bytes);
+  }
+
+  function inFolder(file, path) {
+    Object.defineProperty(file, 'webkitRelativePath', { value: path });
+    return file;
+  }
+
+  function fileEntry(file) {
+    return { name: file.name, isFile: true, file(read) { read(file); } };
+  }
+
+  async function downloadReport() {
+    let blob;
+    let filename;
+    const createURL = view.URL.createObjectURL;
+    const revokeURL = view.URL.revokeObjectURL;
+    const click = view.HTMLAnchorElement.prototype.click;
+    view.URL.createObjectURL = (value) => { blob = value; return 'blob:test'; };
+    view.URL.revokeObjectURL = () => {};
+    view.HTMLAnchorElement.prototype.click = function () { filename = this.download; };
+    try {
+      select('download-json').click();
+    } finally {
+      view.URL.createObjectURL = createURL;
+      view.URL.revokeObjectURL = revokeURL;
+      view.HTMLAnchorElement.prototype.click = click;
+    }
+    return { filename, contents: JSON.parse(await blob.text()) };
+  }
+
+  const tests = {
+    async 'compares two GGUF files selected together and retains single-file hash and export'() {
+      browse('file-input', gguf('renamed.onnx'), gguf('second.gguf'));
+      await until(() => text('status').startsWith('Compared'), 'Expected GGUF comparison.');
+      assert(shown('compare-panel') && !shown('dropzone-hash'), 'Expected comparison without a file hash.');
+      select('compare-dropzone-remove').click();
+      assert(shown('resource-panel') && !shown('compare-panel'), 'Expected legacy single-model report.');
+      assert(text('dropzone-file') === 'renamed.onnx', 'The first filename should survive removal.');
+      select('dropzone-hash-value').dispatchEvent(new view.KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+      await until(() => /^[\da-f]{64}$/.test(text('dropzone-hash-value')), 'Expected SHA-256 result.');
+      const { filename, contents } = await downloadReport();
+      assert(filename === 'gguf-metadata.json' && contents.kind === 'gguf' &&
+        contents.fileHash.value === text('dropzone-hash-value'), 'Expected legacy export with the calculated hash.');
+      select('dropzone-remove').click();
+    },
+    async 'replaces either ONNX pane, rejects mixed formats and restores the graph on removal'() {
+      const transfer = new view.DataTransfer();
+      transfer.items.add(onnx('first.onnx'));
+      drop('dropzone', transfer);
+      await until(() => shown('dependency-trace-panel'), 'Expected ONNX report and trace.');
+      browse('compare-file-input', onnx('second.onnx'));
+      await until(() => text('status').startsWith('Compared'), 'Expected a second ONNX model.');
+      browse('file-input', gguf('different.gguf'));
+      await until(() => select('status').dataset.state === 'error', 'Expected a format mismatch.');
+      assert(text('dropzone-file') === 'first.onnx' && shown('compare-panel'), 'Invalid replacement changed the comparison.');
+      browse('file-input', onnx('replacement.onnx'));
+      await until(() => text('dropzone-file') === 'replacement.onnx', 'Expected the left pane to be replaced.');
+      browse('compare-file-input', onnx('replacement-right.onnx'));
+      await until(() => text('compare-dropzone-file') === 'replacement-right.onnx', 'Expected the right pane to be replaced.');
+      select('dropzone-remove').click();
+      assert(text('dropzone-file') === 'replacement-right.onnx' && shown('dependency-trace-panel'), 'ONNX graph did not survive removal.');
+      assert((await downloadReport()).filename === 'onnx-metadata.json', 'Expected legacy ONNX export.');
+      select('dropzone-remove').click();
+    },
+    async 'routes a folder selection and preserves the exact OpenVINO companion path in the report'() {
+      assert(shown('choose-folder') && select('folder-input').webkitdirectory, 'Folder picker is unavailable.');
+      let opened = false;
+      select('folder-input').click = () => { opened = true; };
+      select('choose-folder').click();
+      delete select('folder-input').click;
+      assert(opened, 'The folder button must open the folder picker.');
+      const xml = inFolder(makeFile('model.xml', '<net name="Demo" version="11"><layers/><edges/></net>'), 'Repo/model.xml');
+      const bin = inFolder(makeFile('model.bin'), 'Repo/model.bin');
+      browse('folder-input', bin, xml);
+      await until(() => text('status').includes('OpenVINO IR'), 'Expected OpenVINO folder report.');
+      assert(shown('report-inputs') && !shown('resource-panel') && !shown('dependency-trace-panel') &&
+        !shown('dropzone-hash'), 'Multipart OpenVINO should use the generic report.');
+      assert(text('metadata-body').includes('Demo'), 'Expected extracted OpenVINO metadata.');
+      const { filename, contents } = await downloadReport();
+      assert(filename === 'openvino-report.json' && contents.inputs.includes('Repo/model.bin') &&
+        contents.status === 'complete', 'Expected exact paths and status in the generic export.');
+      select('dropzone-remove').click();
+    },
+    async 'drops a directory with an incomplete index and rejects overlapping bundle claims'() {
+      const indexData = '{"weight_map":{"weight":"part.safetensors","missing":"next.safetensors"}}';
+      const index = makeFile('model.safetensors.index.json', indexData);
+      const header = new TextEncoder().encode('{"weight":{"dtype":"F32","shape":[1],"data_offsets":[0,4]}}');
+      const prefix = new Uint8Array(8);
+      new DataView(prefix.buffer).setUint32(0, header.length, true);
+      const shard = makeFile('part.safetensors', prefix, header, new Uint8Array(4));
+      const folder = {
+        name: 'Repo',
+        isDirectory: true,
+        createReader() {
+          const batches = [[fileEntry(shard)], [fileEntry(index)], []];
+          return { readEntries: (read) => read(batches.shift()) };
+        },
+      };
+      drop('dropzone', { items: [{ kind: 'file', webkitGetAsEntry: () => folder }] });
+      await until(() => text('status').startsWith('Partial inspection'), 'Expected an incomplete index report.');
+      assert(text('report-warning-list').includes('Repo/next.safetensors') && !shown('dropzone-hash'),
+        'Missing companion paths must be visible without a bundle hash.');
+      browse('file-input', shard, index, makeFile('other.safetensors.index.json', indexData));
+      await until(() => text('status').startsWith('Ambiguous model selection'), 'Expected overlapping bundle error.');
+      assert(text('dropzone-file') === 'Repo/model.safetensors.index.json', 'Ambiguous replacement changed the previous report.');
+      select('dropzone-remove').click();
+    },
+    async 'ignores directory results after removal and parser results after a newer selection'() {
+      browse('file-input', onnx('base.onnx'));
+      await until(() => text('status').includes('base.onnx') && shown('dependency-trace-panel'), 'Expected initial ONNX report.');
+      let finishDrop;
+      const pendingFolder = {
+        name: 'pending',
+        isDirectory: true,
+        createReader() { return { readEntries(read) { finishDrop = read; } }; },
+      };
+      drop('dropzone', { items: [{ kind: 'file', webkitGetAsEntry: () => pendingFolder }] });
+      select('dropzone-remove').click();
+      finishDrop([fileEntry(onnx('late-drop.onnx'))]);
+      await pause(40);
+      assert(text('status') === 'Waiting for model files.' && !shown('summary-panel'), 'An older directory drop overwrote removal.');
+
+      let releaseFile;
+      const pendingFile = new Promise((resolve) => { releaseFile = resolve; });
+      class SlowFile extends view.File {
+        slice(...args) {
+          const blob = super.slice(...args);
+          return { async arrayBuffer() { await pendingFile; return blob.arrayBuffer(); } };
+        }
+      }
+      browse('file-input', new SlowFile([gguf('data.gguf')], 'old.gguf'));
+      await pause(20);
+      browse('file-input', onnx('new.onnx'));
+      await until(() => text('dropzone-file') === 'new.onnx', 'Expected the newer ONNX report.');
+      releaseFile();
+      await pause(40);
+      assert(text('dropzone-file') === 'new.onnx' && shown('dependency-trace-panel'), 'An older parser result overwrote the current report.');
+    },
+  };
+
+  const output = [];
+  results.textContent = '';
+  try {
+    for (const [name, run] of Object.entries(tests)) {
+      await run();
+      output.push('PASS ' + name);
+      results.textContent = output.join('\n');
+    }
+    results.dataset.status = 'passed';
+  } catch (error) {
+    output.push(error.stack);
+    results.textContent = output.join('\n');
+    results.dataset.status = 'failed';
+  }
+</script>
+</html>
