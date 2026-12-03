@@ -1,3 +1,4 @@
+import { resolveGgufPairs } from './ggufSelection.js';
 import { createInputSet } from './modelInput.js';
 import { modelParserRegistry } from './modelParserRegistry.js';
 
@@ -13,7 +14,9 @@ function isWeightPath(path) {
   return /\.(safetensors|bin)$/i.test(path);
 }
 
-export async function resolveModelSelection(files, { registry = modelParserRegistry, isCurrent = () => true } = {}) {
+export async function resolveModelSelection(files, {
+  registry = modelParserRegistry, isCurrent = () => true, ggufPair,
+} = {}) {
   const inputSet = createInputSet(files);
   const entries = [...inputSet.entries].sort((a, b) => probeOrder(a.path) - probeOrder(b.path));
   const detectedByPath = new Map();
@@ -54,7 +57,7 @@ export async function resolveModelSelection(files, { registry = modelParserRegis
     const candidate = claimedByPath.get(path) ?? detectedByPath.get(path);
     if (candidate) candidates.add(candidate);
   }
-  return [...candidates];
+  return resolveGgufPairs(inputSet, [...candidates], ggufPair, isCurrent);
 }
 
 async function appendDroppedEntry(entry, prefix, files, isCurrent) {

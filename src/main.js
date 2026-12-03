@@ -1,7 +1,7 @@
 import './style.css';
 import { readDroppedFiles, resolveModelSelection } from './modelSelection.js';
 import {
-  canCompareReport, comparableValuesEqual, getComparisonRecords, getOverviewFields, getReportTables,
+  comparableValuesEqual, getComparisonRecords, getOverviewFields, getReportTables,
   hasSharedComparisonEntries,
 } from './reportPresentation.js';
 import {
@@ -12,13 +12,15 @@ import {
 } from './resourceEstimator.js';
 
 const app = document.querySelector('#app');
+const isComparePage = app.dataset.page === 'compare';
 
 app.innerHTML = `
   <canvas class="graph-background" id="graph-background" aria-hidden="true"></canvas>
   <header class="site-header">
     <a class="site-brand" href="/" aria-label="AI Model Inspector home">AI Model Inspector</a>
     <nav class="site-nav" aria-label="Primary navigation">
-      <a href="/" aria-current="page">Inspect</a>
+      <a href="/"${isComparePage ? '' : ' aria-current="page"'}>Inspect</a>
+      <a href="/compare"${isComparePage ? ' aria-current="page"' : ''}>Compare</a>
       <a href="/docs">Docs</a>
       <a href="/about">About</a>
       <a href="https://github.com/mejustandrew/ai-model-inspector" rel="noreferrer" target="_blank">GitHub</a>
@@ -49,7 +51,8 @@ app.innerHTML = `
   <main class="shell">
     <section class="hero">
       <p class="eyebrow">Local model file analysis</p>
-      <h1>Inspect AI model files in your browser</h1>
+      ${isComparePage ? '<h1>Compare AI models</h1>' : '<h1>Inspect AI model files in your browser</h1>'}
+      ${isComparePage ? '<p class="source-link">Compare two models of the same format.</p>' : `
       <p class="affiliate-message"><a href="https://runpod.io?ref=160aj2j9" rel="sponsored noopener" target="_blank">Run the model you want and more with Runpod. Get free credits to start using this link.</a></p>
       <div id="hero-description">
         <p class="source-link">
@@ -58,41 +61,50 @@ app.innerHTML = `
             public on GitHub.
           </a>
         </p>
-      </div>
+      </div>`}
     </section>
 
 
     <section class="panel upload-panel" id="upload-panel">
-      <div class="upload-dropzones" id="upload-dropzones">
+      <div class="upload-dropzones${isComparePage ? ' has-compare-dropzone' : ''}">
+        <div class="upload-slot">
         <label class="dropzone" for="file-input" id="dropzone">
-          <input id="file-input" type="file" aria-label="Choose model files" multiple />
+          <input id="file-input" type="file" aria-label="${isComparePage ? 'Choose Model A files' : 'Choose model files'}" multiple />
           <button class="dropzone-remove hidden" id="dropzone-remove" type="button" aria-label="Remove first model">
             X
           </button>
-          <span class="dropzone-title">Drop model files here</span>
-          <span class="dropzone-guidance" id="dropzone-guidance">Select a model and any companion files, or two models of the same format to compare.</span>
+          <span class="dropzone-title">${isComparePage ? 'Model A' : 'Drop model files here'}</span>
+          <span class="dropzone-guidance">Drop one model and its companion files or a model folder.</span>
           <span class="dropzone-button" aria-hidden="true">Choose files</span>
           <div class="dropzone-selection hidden" id="dropzone-selection">
             <span class="dropzone-file mono" id="dropzone-file"></span>
           </div>
           <span class="dropzone-copy">The files never leave your device.</span>
         </label>
-        <label class="dropzone compare-dropzone hidden" for="compare-file-input" id="compare-dropzone">
-          <input id="compare-file-input" type="file" aria-label="Choose comparison model files" multiple />
+        <button class="folder-button hidden" id="choose-folder" type="button">Choose folder${isComparePage ? ' for Model A' : ''}</button>
+        <input id="folder-input" type="file" webkitdirectory multiple hidden />
+        <div id="selection-choices"></div>
+        </div>
+        ${isComparePage ? `<div class="upload-slot">
+        <label class="dropzone compare-dropzone" for="compare-file-input" id="compare-dropzone">
+          <input id="compare-file-input" type="file" aria-label="Choose Model B files" multiple />
           <button class="dropzone-remove hidden" id="compare-dropzone-remove" type="button" aria-label="Remove second model">
             X
           </button>
-          <span class="dropzone-title">Add a second model for comparison</span>
-          <span class="dropzone-button" aria-hidden="true">Choose model</span>
+          <span class="dropzone-title">Model B</span>
+          <span class="dropzone-guidance">Drop one model and its companion files or a model folder.</span>
+          <span class="dropzone-button" aria-hidden="true">Choose files</span>
           <div class="dropzone-selection hidden" id="compare-dropzone-selection">
             <span class="dropzone-file mono" id="compare-dropzone-file"></span>
           </div>
           <span class="dropzone-copy">Choose another model of the same format and any companion files.</span>
         </label>
+        <button class="folder-button hidden" id="compare-choose-folder" type="button">Choose folder for Model B</button>
+        <input id="compare-folder-input" type="file" webkitdirectory multiple hidden />
+        <div id="compare-selection-choices"></div>
+        </div>` : ''}
       </div>
       <div class="upload-feedback">
-        <button class="folder-button hidden" id="choose-folder" type="button">Choose folder</button>
-        <input id="folder-input" type="file" webkitdirectory multiple hidden />
         <div class="status" id="status" role="status">Waiting for model files.</div>
         <div class="hash-status hidden mono" id="dropzone-hash">
           <span class="hash-label">SHA-256:</span>
@@ -448,8 +460,9 @@ app.innerHTML = `
         </p>
       </div>
     </div>
-    <div class="home-support" id="home-support">
+    ${isComparePage ? '' : `<div class="home-support" id="home-support">
         <section class="intro-copy" aria-label="About AI Model Inspector">
+          <p class="intro-note">Sample inspection for <a href="/samples/nvidia-nemotron-3-5-bolt-e4b-4gb">NVIDIA Nemotron 3.5 Bolt E4B</a>.</p>
           <p class="intro-note">
             Format guides for <a href="/gguf-viewer">GGUF</a>,
             <a href="/onnx-viewer">ONNX</a>,
@@ -470,7 +483,7 @@ app.innerHTML = `
               <p>Estimate inference RAM for GGUF and ONNX. Explore file size and RAM for alternative GGUF quantizations.</p>
             </article>
             <article class="feature-card">
-              <h2>Compare models</h2>
+              <h2><a href="/compare">Compare models</a></h2>
               <p>Compare inspected fields across two models of the same format to find shared and changed entries.</p>
             </article>
           </div>
@@ -484,7 +497,7 @@ app.innerHTML = `
           <p class="intro-note">No account or installation required.</p>
           <p class="intro-note">AI Model Inspector is an open-source browser tool. Part of the <a href="https://pragmaones.com/">Pragmaones suite</a>.</p>
         </section>
-    </div>
+    </div>`}
   </main>
 <footer class="site-footer">
     <nav aria-label="Footer navigation"><a href="/gguf-viewer">GGUF viewer</a><a href="/onnx-viewer">ONNX viewer</a><a href="/llm-memory-estimator">Memory Estimator</a><a href="/docs">Documentation</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="https://github.com/mejustandrew/ai-model-inspector">GitHub</a></nav>
@@ -498,10 +511,7 @@ const fileInput = document.querySelector('#file-input');
 const compareFileInput = document.querySelector('#compare-file-input');
 const chooseFolderButton = document.querySelector('#choose-folder');
 const folderInput = document.querySelector('#folder-input');
-const uploadDropzones = document.querySelector('#upload-dropzones');
 const dropzone = document.querySelector('#dropzone');
-const dropzoneGuidance = document.querySelector('#dropzone-guidance');
-const initialDropzoneGuidance = dropzoneGuidance.textContent;
 const compareDropzone = document.querySelector('#compare-dropzone');
 const dropzoneSelection = document.querySelector('#dropzone-selection');
 const dropzoneFile = document.querySelector('#dropzone-file');
@@ -509,6 +519,10 @@ const compareDropzoneSelection = document.querySelector('#compare-dropzone-selec
 const compareDropzoneFile = document.querySelector('#compare-dropzone-file');
 const dropzoneRemoveButton = document.querySelector('#dropzone-remove');
 const compareDropzoneRemoveButton = document.querySelector('#compare-dropzone-remove');
+const selectionChoices = [
+  document.querySelector('#selection-choices'),
+  document.querySelector('#compare-selection-choices'),
+];
 const dropzoneHash = document.querySelector('#dropzone-hash');
 const dropzoneHashValue = document.querySelector('#dropzone-hash-value');
 const hashCancelButton = document.querySelector('#hash-cancel');
@@ -579,9 +593,9 @@ const reportTableTemplate = document.querySelector('#report-table-template');
 const reportPagerTemplate = document.querySelector('#report-pager-template');
 
 let latestResult = null;
-let modelSlots = [null, null];
-let activeFileToken = 0;
-let selectionPending = false;
+const modelSlots = [null, null];
+const selectionTokens = [0, 0];
+const pendingSelections = new Set();
 let hashWorker = null;
 let resultsNavigationPanels = [];
 let resultsNavigationFrame = 0;
@@ -913,6 +927,7 @@ function requestResultsNavigationSync() {
 }
 
 function setReportFocus(active) {
+  if (isComparePage) return;
   const description = document.querySelector('#hero-description');
   if (active) {
     document.querySelector('#home-support').prepend(description);
@@ -1145,21 +1160,19 @@ function isLegacyFormat(format) {
   return format === 'gguf' || format === 'onnx';
 }
 
-function renderSlotSelections(showCompare = false) {
-  const leftPath = modelSlots[0]?.group.primary.path;
-  const rightPath = modelSlots[1]?.group.primary.path;
-
-  dropzoneFile.textContent = leftPath ?? '';
-  dropzoneSelection.classList.toggle('hidden', !leftPath);
-  dropzoneRemoveButton.classList.toggle('hidden', !leftPath);
-  compareDropzoneFile.textContent = rightPath ?? '';
-  compareDropzoneSelection.classList.toggle('hidden', !rightPath);
-  compareDropzoneRemoveButton.classList.toggle('hidden', !rightPath);
-  compareDropzone.classList.toggle('hidden', !showCompare);
-  uploadDropzones.classList.toggle('has-compare-dropzone', showCompare);
-  dropzoneGuidance.textContent = showCompare
-    ? 'Select one model and any companion files for this pane.'
-    : initialDropzoneGuidance;
+function renderSlotSelections() {
+  const displays = [
+    [dropzoneFile, dropzoneSelection, dropzoneRemoveButton],
+    [compareDropzoneFile, compareDropzoneSelection, compareDropzoneRemoveButton],
+  ];
+  modelSlots.forEach((slot, index) => {
+    const [fileLabel, selection, remove] = displays[index];
+    if (!fileLabel) return;
+    const count = slot?.group.entries.length;
+    fileLabel.textContent = slot ? slot.group.primary.path + (count > 1 ? ` (${count} files)` : '') : '';
+    selection.classList.toggle('hidden', !slot);
+    remove.classList.toggle('hidden', !slot);
+  });
 }
 
 function renderHashState(phase, text = '') {
@@ -1195,13 +1208,13 @@ function formatHashProgress(processedBytes, totalBytes) {
   return `${percent.toFixed(percent >= 10 || percent === 0 ? 0 : 1)}%`;
 }
 
-function startHashing(file, fileToken, result) {
+function startHashing(file, result) {
   terminateHashWorker();
   hashWorker = new Worker(new URL('./hashWorker.js', import.meta.url), { type: 'module' });
   const worker = hashWorker;
 
   hashWorker.onmessage = (event) => {
-    if (fileToken !== activeFileToken || hashWorker !== worker) {
+    if (hashWorker !== worker) {
       return;
     }
 
@@ -1229,7 +1242,7 @@ function startHashing(file, fileToken, result) {
   };
 
   hashWorker.onerror = () => {
-    if (fileToken !== activeFileToken || hashWorker !== worker) {
+    if (hashWorker !== worker) {
       return;
     }
 
@@ -1248,7 +1261,7 @@ function renderSummary(result, { file, path }) {
     result.kind === 'gguf'
       ? [
           ['Format', 'GGUF'],
-          ['File', path],
+          [result.projector ? 'Language model' : 'File', path],
           ['Version', String(result.header.version)],
           ['Metadata entries', String(result.header.metadataCount)],
           ['Tensor count', String(result.header.tensorCount)],
@@ -1332,6 +1345,12 @@ function renderResourceEstimate(result, resetSettings = false) {
       estimate.parallelSequences === 1 ? '' : 's'
     }.`;
   resourceNotes.append(assumption);
+
+  if (result.projector) {
+    const scope = document.createElement('p');
+    scope.textContent = 'This estimate covers the language model. The vision/audio projector and its runtime memory are excluded.';
+    resourceNotes.append(scope);
+  }
 
   const noteList = document.createElement('ul');
   estimate.notes.forEach((note) => {
@@ -1419,12 +1438,8 @@ function renderMetadata(entries) {
   metadataBody.innerHTML = '';
 
   const visibleEntries = entries.filter((entry) => {
-    if (!filter) {
-      return true;
-    }
-
-    const valueText = formatValue(entry.value).toLowerCase();
-    return entry.key.toLowerCase().includes(filter) || valueText.includes(filter);
+    return !filter || entry.key.toLowerCase().includes(filter)
+      || formatValue(entry.value).toLowerCase().includes(filter);
   });
 
   for (const entry of visibleEntries) {
@@ -1458,7 +1473,9 @@ function renderMetadata(entries) {
       summary.textContent = `Show value (${valueText.length.toLocaleString()} chars)`;
 
       const pre = document.createElement('pre');
-      pre.textContent = valueText;
+      details.addEventListener('toggle', () => {
+        if (details.open && !pre.hasChildNodes()) pre.textContent = valueText;
+      });
 
       details.append(summary, pre);
       valueContent.append(details);
@@ -1868,8 +1885,8 @@ function connectReportPager(container, renderRows) {
   };
 }
 
-function renderStructuredReports(result) {
-  for (const { id, title, description, columns, rows, empty } of getReportTables(result)) {
+function renderStructuredReports(tables) {
+  for (const { id, title, description, columns, rows, empty } of tables) {
     const panel = reportTableTemplate.content.firstElementChild.cloneNode(true);
     panel.id = `${id}-panel`;
     const heading = panel.querySelector('h2');
@@ -1993,6 +2010,12 @@ function flattenComparableData(result, file) {
       addComparableValue(entries, `${tensorPath}.ggmlType`, tensor.ggmlType);
       addComparableValue(entries, `${tensorPath}.offset`, tensor.offset);
     });
+    if (result.projector) {
+      const { report } = result.projector;
+      for (const [key, value] of flattenComparableData(report, { size: report.header.fileSize })) {
+        entries.set(`projector.${key}`, value);
+      }
+    }
     return entries;
   }
 
@@ -2054,8 +2077,7 @@ function buildComparisonRows(leftResult, leftFile, rightResult, rightFile) {
 
     return {
       path,
-      leftValue: display(leftValue, leftHasValue),
-      rightValue: display(rightValue, rightHasValue),
+      values: () => [display(leftValue, leftHasValue), display(rightValue, rightHasValue)],
       statusKey,
       statusLabel,
     };
@@ -2083,7 +2105,9 @@ function appendCompareValueCell(row, value, statusKey) {
         : `Show value (${valueText.length.toLocaleString()} chars)`;
 
     const pre = document.createElement('pre');
-    pre.textContent = valueText;
+    details.addEventListener('toggle', () => {
+      if (details.open && !pre.hasChildNodes()) pre.textContent = valueText;
+    });
 
     details.append(summary, pre);
     cell.append(details);
@@ -2142,8 +2166,7 @@ function renderComparison(left, right) {
       label.className = 'compare-row-status';
       label.textContent = item.statusLabel;
       pathCell.append(path, label);
-      appendCompareValueCell(row, item.leftValue, item.statusKey);
-      appendCompareValueCell(row, item.rightValue, item.statusKey);
+      for (const value of item.values()) appendCompareValueCell(row, value, item.statusKey);
     }
     if (!pageRows.length) appendEmptyRow(compareBody, 3, 'No matching comparison entries.');
   });
@@ -2198,7 +2221,10 @@ function renderReportList(section, list, values) {
 function renderResult({ result, group }) {
   const { primary, entries } = group;
   const { path } = primary;
-  const inputPaths = entries.length > 1 ? entries.map((entry) => entry.path) : [];
+  const { projector } = result;
+  const inputPaths = projector
+    ? [`Language model: ${path}`, `Vision/audio projector: ${projector.path}`]
+    : entries.length > 1 ? entries.map((entry) => entry.path) : [];
   renderReportList(reportInputs, reportInputPaths, inputPaths);
   renderReportList(reportWarnings, reportWarningList, result.warnings);
 
@@ -2222,12 +2248,29 @@ function renderResult({ result, group }) {
     summaryPanel.classList.remove('hidden');
   }
 
-  metadataTitle.textContent = result.format === 'onnx' ? 'Model Properties' : 'Metadata';
+  metadataTitle.textContent = projector ? 'Language model metadata'
+    : result.format === 'onnx' ? 'Model Properties' : 'Metadata';
   metadataSubtitle.textContent = result.format === 'onnx'
     ? 'Search model properties and ONNX metadata.'
     : 'Search extracted key-value pairs.';
   renderMetadata(result.metadataEntries);
-  renderStructuredReports(result);
+  const tables = getReportTables(result);
+  if (projector) {
+    const report = projector.report;
+    tables.forEach((table) => { table.title = `Language model ${table.title.toLowerCase()}`; });
+    tables.push({
+      id: 'projector-metadata',
+      title: 'Vision/audio projector metadata',
+      description: projector.path,
+      columns: ['Key', 'Type', 'Value'],
+      rows: report.metadataEntries.map((entry) => [entry.key, entry.valueTypeName, formatValue(entry.value)]),
+      empty: 'This file declares no metadata.',
+    });
+    for (const table of getReportTables(report)) {
+      tables.push({ ...table, id: `projector-${table.id}`, title: `Projector ${table.title.toLowerCase()}` });
+    }
+  }
+  renderStructuredReports(tables);
   renderResultsNavigation(`${path} model report.`);
 }
 
@@ -2237,7 +2280,7 @@ function setStatus(message, isError = false) {
 }
 
 function getHashFile() {
-  const slot = modelSlots[0];
+  const slot = modelSlots[0] ?? modelSlots[1];
   if (!slot || !isLegacyFormat(latestResult?.format) || slot.group.entries.length !== 1) {
     return null;
   }
@@ -2254,32 +2297,28 @@ function restoreHashState() {
   }
 }
 
-function renderModelSlots(showCompare = canCompareReport(modelSlots[0]?.result)) {
+function renderModelSlots() {
   const [left, right] = modelSlots;
-  latestResult = right ? null : left?.result ?? null;
+  latestResult = isComparePage ? null : left?.result ?? null;
   resetPanels();
-  renderSlotSelections(showCompare);
-  if (right) {
+  renderSlotSelections();
+  if (left && right) {
     renderComparison(left, right);
-  } else if (left) {
+  } else if (latestResult) {
     renderResult(left);
   }
 }
 
 function removeUploadSlot(slotIndex) {
   const removed = modelSlots[slotIndex];
-  if (!removed) return;
-
-  activeFileToken += 1;
-  selectionPending = false;
+  selectionTokens[slotIndex] += 1;
+  pendingSelections.delete(slotIndex);
+  selectionChoices[slotIndex].replaceChildren();
   terminateHashWorker();
-  const remaining = modelSlots[slotIndex === 0 ? 1 : 0];
-  modelSlots = [remaining, null];
-  renderModelSlots(false);
+  modelSlots[slotIndex] = null;
+  renderModelSlots();
   restoreHashState();
-  setStatus(remaining
-    ? `Removed ${removed.group.primary.path}. Showing ${remaining.group.primary.path}.`
-    : 'Waiting for model files.');
+  if (removed) reportSelectionStatus();
 }
 
 function assertComparable(leftFormat, rightFormat) {
@@ -2289,6 +2328,10 @@ function assertComparable(leftFormat, rightFormat) {
 }
 
 function assertComparableReports(left, right) {
+  assertComparable(left.result.format, right.result.format);
+  if (left.result.format === 'gguf' && left.result.ggufRole !== right.result.ggufRole) {
+    throw new Error('Choose models with the same GGUF role for comparison.');
+  }
   if (isLegacyFormat(left.result.format)) return;
   if (!hasSharedComparisonEntries(left.result, right.result)) {
     throw new Error('The two models have no shared inspection sections with observed entries.');
@@ -2308,29 +2351,89 @@ async function inspectCandidate(candidate) {
 
 function reportSelectionStatus() {
   const [left, right] = modelSlots;
-  const path = left.group.primary.path;
-  if (right) {
-    setStatus(`Compared ${path} with ${right.group.primary.path}.`);
+  if (left && right) {
+    setStatus(`Compared ${left.group.primary.path} with ${right.group.primary.path}.`);
     return;
   }
-  const { result } = left;
+  const slot = left ?? right;
+  if (!slot) {
+    setStatus('Waiting for model files.');
+    return;
+  }
+  const { result, group } = slot;
+  const path = group.primary.path;
+  const compareHint = isComparePage ? ` Choose files for Model ${left ? 'B' : 'A'} to compare.` : '';
   if (result.status === 'partial') {
-    setStatus(`Partial inspection of ${path}. See inspection warnings.`);
+    setStatus(`Partial inspection of ${path}. See inspection warnings.${compareHint}`);
   } else if (result.status === 'unsupported') {
-    setStatus(`Unsupported model structure in ${path}. See inspection warnings.`);
+    setStatus(`Unsupported model structure in ${path}. See inspection warnings.${compareHint}`);
+  } else if (group.entries.length > 1) {
+    setStatus(`Inspected ${group.entries.length} files as one model.${compareHint}`);
   } else if (result.format === 'gguf') {
-    setStatus(`Parsed ${result.header.metadataCount} metadata entries from ${path}.`);
+    setStatus(`Parsed ${result.header.metadataCount} metadata entries from ${path}.${compareHint}`);
   } else if (result.format === 'onnx') {
-    setStatus(`Parsed ${result.header.nodeCount} graph nodes and ${result.header.metadataCount} metadata entries from ${path}.`);
+    setStatus(`Parsed ${result.header.nodeCount} graph nodes and ${result.header.metadataCount} metadata entries from ${path}.${compareHint}`);
   } else {
-    setStatus(`Inspected ${path} as ${FORMAT_NAMES[result.format]}.`);
+    setStatus(`Inspected ${path} as ${FORMAT_NAMES[result.format]}.${compareHint}`);
   }
 }
 
-async function handleFiles(readFiles, slotIndex = null) {
-  const fileToken = ++activeFileToken;
-  const isCurrent = () => fileToken === activeFileToken;
-  selectionPending = true;
+function showSelectionChoices(slotIndex, selectedFiles, candidates) {
+  const form = document.createElement('form');
+  form.className = 'selection-choices';
+  const modelLabel = document.createElement('label');
+  modelLabel.textContent = 'Choose a model or component';
+  const modelChoice = document.createElement('select');
+  modelChoice.required = true;
+  modelChoice.append(new Option('Select one…', ''));
+  candidates.forEach(({ group, ggufRole }, index) => {
+    const role = ggufRole === 'projector' ? ' (projector)' : '';
+    const count = group.entries.length > 1 ? ` (${group.entries.length} files)` : '';
+    modelChoice.append(new Option(group.primary.path + role + count, String(index)));
+  });
+  modelLabel.append(modelChoice);
+  const projectorLabel = document.createElement('label');
+  projectorLabel.className = 'hidden';
+  projectorLabel.textContent = 'Vision/audio projector';
+  const projectorChoice = document.createElement('select');
+  projectorChoice.append(new Option('No projector', ''));
+  for (const { group, ggufRole } of candidates) {
+    if (ggufRole === 'projector') projectorChoice.append(new Option(group.primary.path, group.primary.path));
+  }
+  projectorLabel.append(projectorChoice);
+  modelChoice.addEventListener('change', () => {
+    const candidate = candidates[modelChoice.value];
+    projectorChoice.value = '';
+    projectorLabel.classList.toggle('hidden',
+      candidate?.ggufRole !== 'model' || candidate.group.entries.length !== 1 || projectorChoice.options.length === 1);
+  });
+  const submit = document.createElement('button');
+  submit.type = 'submit';
+  submit.textContent = 'Inspect selection';
+  form.append(modelLabel, projectorLabel, submit);
+  if (!isComparePage) {
+    const link = document.createElement('a');
+    link.href = '/compare';
+    link.textContent = 'Compare two models';
+    form.append(link);
+  }
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const candidate = candidates[modelChoice.value];
+    if (!candidate) return;
+    const choice = projectorChoice.value
+      ? { ggufPair: { modelPath: candidate.group.primary.path, projectorPath: projectorChoice.value } }
+      : { candidate };
+    handleFiles(() => selectedFiles, slotIndex, choice);
+  });
+  selectionChoices[slotIndex].replaceChildren(form);
+}
+
+async function handleFiles(readFiles, slotIndex, choice) {
+  const fileToken = ++selectionTokens[slotIndex];
+  const isCurrent = () => fileToken === selectionTokens[slotIndex];
+  pendingSelections.add(slotIndex);
+  if (!choice) selectionChoices[slotIndex].replaceChildren();
   terminateHashWorker();
   renderHashState();
   setStatus('Checking selected files…');
@@ -2339,38 +2442,25 @@ async function handleFiles(readFiles, slotIndex = null) {
     const selectedFiles = await readFiles(isCurrent);
     if (!isCurrent()) return;
     if (!selectedFiles.length) throw new Error('No model files were selected.');
-    const candidates = await resolveModelSelection(selectedFiles, { isCurrent });
+    const candidates = choice?.candidate ? [choice.candidate]
+      : await resolveModelSelection(selectedFiles, { isCurrent, ggufPair: choice?.ggufPair });
     if (!isCurrent()) return;
     if (!candidates.length) throw new Error('No supported model file was found in this selection.');
 
-    const [first, second] = candidates;
-    if (candidates.length > 2 || (slotIndex !== null && second)) {
-      throw new Error(slotIndex === null
-        ? 'Multiple models found. Choose one model or two models of the same format for comparison.'
-        : 'Multiple models found. Choose one model and its companion files for this pane.');
-    }
-    if (second) assertComparable(first.format, second.format);
-    if (slotIndex !== null) {
-      const other = modelSlots[slotIndex === 0 ? 1 : 0];
-      if (slotIndex === 1 && !other) throw new Error('Choose a first model before adding a comparison model.');
-      if (other) assertComparable(first.format, other.result.format);
+    if (candidates.length > 1) {
+      showSelectionChoices(slotIndex, selectedFiles, candidates);
+      setStatus('Multiple models or unpaired components found. Choose what to inspect.');
+      return;
     }
 
-    setStatus(second
-      ? `Reading ${first.group.primary.path} and ${second.group.primary.path}…`
-      : `Reading ${first.group.primary.path}…`);
-    const slots = await Promise.all(candidates.map(inspectCandidate));
+    const [candidate] = candidates;
+    setStatus(`Reading ${candidate.group.primary.path}…`);
+    const slot = await inspectCandidate(candidate);
     if (!isCurrent()) return;
-    const comparison = slotIndex === null
-      ? slots
-      : slotIndex === 0 ? [slots[0], modelSlots[1]] : [modelSlots[0], slots[0]];
-    if (comparison[1]) assertComparableReports(...comparison);
-
-    if (slotIndex === null) {
-      modelSlots = [slots[0], slots[1] ?? null];
-    } else {
-      modelSlots[slotIndex] = slots[0];
-    }
+    const other = modelSlots[1 - slotIndex];
+    if (other) assertComparableReports(slot, other);
+    modelSlots[slotIndex] = slot;
+    selectionChoices[slotIndex].replaceChildren();
     renderModelSlots();
     reportSelectionStatus();
   } catch (error) {
@@ -2379,14 +2469,10 @@ async function handleFiles(readFiles, slotIndex = null) {
     }
   } finally {
     if (isCurrent()) {
-      selectionPending = false;
+      pendingSelections.delete(slotIndex);
       restoreHashState();
     }
   }
-}
-
-function getPrimaryUploadSlot() {
-  return uploadDropzones.classList.contains('has-compare-dropzone') ? 0 : null;
 }
 
 function handleFileInput(event, slotIndex) {
@@ -2397,18 +2483,22 @@ function handleFileInput(event, slotIndex) {
 }
 
 fileInput.addEventListener('change', (event) => {
-  handleFileInput(event, getPrimaryUploadSlot());
+  handleFileInput(event, 0);
 });
 
-compareFileInput.addEventListener('change', (event) => {
+compareFileInput?.addEventListener('change', (event) => {
   handleFileInput(event, 1);
 });
 
-chooseFolderButton.classList.toggle('hidden', !('webkitdirectory' in folderInput));
-chooseFolderButton.addEventListener('click', () => folderInput.click());
-folderInput.addEventListener('change', (event) => {
-  handleFileInput(event, getPrimaryUploadSlot());
-});
+for (const [slotIndex, button, input] of [
+  [0, chooseFolderButton, folderInput],
+  [1, document.querySelector('#compare-choose-folder'), document.querySelector('#compare-folder-input')],
+]) {
+  if (!input || !('webkitdirectory' in input)) continue;
+  button.classList.remove('hidden');
+  button.addEventListener('click', () => input.click());
+  input.addEventListener('change', (event) => handleFileInput(event, slotIndex));
+}
 
 dropzoneRemoveButton.addEventListener('click', (event) => {
   event.preventDefault();
@@ -2416,7 +2506,7 @@ dropzoneRemoveButton.addEventListener('click', (event) => {
   removeUploadSlot(0);
 });
 
-compareDropzoneRemoveButton.addEventListener('click', (event) => {
+compareDropzoneRemoveButton?.addEventListener('click', (event) => {
   event.preventDefault();
   event.stopPropagation();
   removeUploadSlot(1);
@@ -2458,11 +2548,11 @@ traceBackwardButton.addEventListener('click', () => {
 
 function maybeStartHashCalculation() {
   const file = getHashFile();
-  if (selectionPending || !file || hashWorker || latestResult.fileHash) {
+  if (pendingSelections.size || !file || hashWorker || latestResult.fileHash) {
     return;
   }
 
-  startHashing(file, activeFileToken, latestResult);
+  startHashing(file, latestResult);
 }
 
 dropzoneHashValue.addEventListener('click', (event) => {
@@ -2496,9 +2586,10 @@ downloadJsonButton.addEventListener('click', () => {
     return;
   }
 
-  const report = isLegacyFormat(latestResult.format) ? latestResult : {
+  const preview = modelSlots[0] ?? modelSlots[1];
+  const report = isLegacyFormat(latestResult.format) && preview.group.entries.length === 1 ? latestResult : {
     ...latestResult,
-    inputs: modelSlots[0].group.entries.map(({ path }) => path),
+    inputs: preview.group.entries.map(({ path }) => path),
   };
   const blob = new Blob([JSON.stringify(report, null, 2)], {
     type: 'application/json',
@@ -2514,7 +2605,7 @@ downloadJsonButton.addEventListener('click', () => {
 });
 
 ['dragenter', 'dragover'].forEach((eventName) => {
-  [dropzone, compareDropzone].forEach((zone) => {
+  [dropzone, compareDropzone].filter(Boolean).forEach((zone) => {
     zone.addEventListener(eventName, (event) => {
       event.preventDefault();
       zone.classList.add('dragging');
@@ -2523,7 +2614,7 @@ downloadJsonButton.addEventListener('click', () => {
 });
 
 ['dragleave', 'drop'].forEach((eventName) => {
-  [dropzone, compareDropzone].forEach((zone) => {
+  [dropzone, compareDropzone].filter(Boolean).forEach((zone) => {
     zone.addEventListener(eventName, (event) => {
       event.preventDefault();
       zone.classList.remove('dragging');
@@ -2532,10 +2623,10 @@ downloadJsonButton.addEventListener('click', () => {
 });
 
 dropzone.addEventListener('drop', (event) => {
-  handleFiles((isCurrent) => readDroppedFiles(event.dataTransfer, isCurrent), getPrimaryUploadSlot());
+  handleFiles((isCurrent) => readDroppedFiles(event.dataTransfer, isCurrent), 0);
 });
 
-compareDropzone.addEventListener('drop', (event) => {
+compareDropzone?.addEventListener('drop', (event) => {
   handleFiles((isCurrent) => readDroppedFiles(event.dataTransfer, isCurrent), 1);
 });
 

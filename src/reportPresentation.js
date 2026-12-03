@@ -345,12 +345,6 @@ function getComparisonSections(result) {
   return sections;
 }
 
-export function canCompareReport(result) {
-  if (!result) return false;
-  if (result.format === 'gguf' || result.format === 'onnx') return true;
-  return getComparisonSections(result).size > 0;
-}
-
 export function hasSharedComparisonEntries(left, right) {
   const rightSections = getComparisonSections(right);
   for (const [key, leftSection] of getComparisonSections(left)) {

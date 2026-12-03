@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Compare AI Models Locally | AI Model Inspector</title>
+    <meta name="description" content="Compare two AI models of the same format in your browser. Select each model with its companion files to see shared and changed metadata and tensors." />
+    <meta name="robots" content="index,follow" />
+    <link rel="canonical" href="https://ai-model-inspector.com/compare" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Compare AI Models Locally | AI Model Inspector" />
+    <meta property="og:description" content="Compare two AI models of the same format in your browser. Select each model with its companion files to see shared and changed metadata and tensors." />
+    <meta property="og:url" content="https://ai-model-inspector.com/compare" />
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <div id="app" data-page="compare">
+      <header class="site-header">
+        <a class="site-brand" href="/">AI Model Inspector</a>
+        <nav class="site-nav" aria-label="Primary navigation">
+          <a href="/">Inspect</a>
+          <a href="/compare" aria-current="page">Compare</a>
+          <a href="/docs">Docs</a>
+          <a href="/about">About</a>
+        </nav>
+      </header>
+      <main class="shell">
+        <section class="hero">
+          <h1>Compare AI models</h1>
+          <p>Choose two models of the same format. For each model, select its files and any companions together or choose the folder that contains them.</p>
+          <p>The comparison shows metadata, tensor descriptors, or graph declarations where available. Files are inspected locally in your browser.</p>
+          <p>For one model, use the <a href="/#upload-panel">model inspector</a>. See the <a href="/docs/compare-models">comparison guide</a> for supported fields and how they are matched.</p>
+          <noscript><p>Enable JavaScript to compare local model files.</p></noscript>
+        </section>
+      </main>
+    </div>
+  </body>
+</html>

@@ -4,7 +4,10 @@ import { readdirSync } from 'node:fs';
 
 // Match Firebase cleanUrls locally instead of falling through to the SPA.
 function cleanPageUrls() {
-  const routes = new Map([['/llm-memory-estimator', '/llm-memory-estimator.html']]);
+  const routes = new Map([
+    ['/compare', '/compare.html'],
+    ['/llm-memory-estimator', '/llm-memory-estimator.html'],
+  ]);
   function collect(directory, prefix = '') {
     for (const entry of readdirSync(directory, { withFileTypes: true })) {
       if (entry.isDirectory()) collect(new URL(`${entry.name}/`, directory), `${prefix}/${entry.name}`);
@@ -56,6 +59,7 @@ export default {
     rollupOptions: {
       input: {
         inspector: fileURLToPath(new URL('./index.html', import.meta.url)),
+        compare: fileURLToPath(new URL('./compare.html', import.meta.url)),
         estimator: fileURLToPath(new URL('./llm-memory-estimator.html', import.meta.url)),
       },
     },

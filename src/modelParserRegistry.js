@@ -83,11 +83,36 @@ const ggufParser = {
     return null;
   },
   async parse({ primary }) {
-    return createModelReport('gguf', await parseGguf(primary.file), {
-      capabilities: { memory: true },
+    const result = await parseGguf(primary.file);
+    const ggufRole = getGgufRole(result.metadata);
+    const { fileSize, tensorDataOffset } = result.header;
+    const outOfBounds = Number.isSafeInteger(tensorDataOffset) && tensorDataOffset >= 0
+      ? result.tensors.filter(({ offset }) => BigInt(offset) >= BigInt(fileSize - tensorDataOffset)).length
+      : 0;
+    const warnings = outOfBounds ? [{
+      code: 'gguf.tensor_offsets_out_of_bounds',
+      message: `${outOfBounds} tensor offset(s) start at or beyond the end of the file. The file may be incomplete.`,
+      path: primary.path,
+    }] : [];
+    return createModelReport('gguf', { ...result, ggufRole }, {
+      status: warnings.length ? 'partial' : 'complete',
+      warnings,
+      capabilities: { memory: ggufRole === 'model' },
     });
   },
 };
+
+function getGgufRole(metadata) {
+  const type = metadata['general.type'];
+  const architecture = metadata['general.architecture'];
+  if (type === 'mmproj' || (architecture === 'clip' && [
+    'clip.projector_type', 'clip.vision.projector_type', 'clip.audio.projector_type',
+    'clip.has_llava_projector', 'clip.has_minicpmv_projector',
+  ].some((key) => metadata[key]))) {
+    return 'projector';
+  }
+  return architecture !== 'clip' && (!type || type === 'model') ? 'model' : 'other';
+}
 
 const onnxParser = {
   format: 'onnx',

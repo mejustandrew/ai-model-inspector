@@ -4,7 +4,7 @@ A lightweight Vite app for viewing model metadata, tensor descriptors, and graph
 
 ## Usage
 
-Open the [browser inspector](https://ai-model-inspector.com/#upload-panel) and choose or drop model files. Select companion files together. Use **Choose folder** where available to preserve relative paths for sharded models and repositories. Review any inspection warnings before interpreting the results.
+Open the [browser inspector](https://ai-model-inspector.com/#upload-panel) and choose or drop one model with its companion files. Use **Choose folder** where available to preserve relative paths for sharded models and repositories. Review any inspection warnings before interpreting the results.
 
 ## Supported formats
 
@@ -21,7 +21,7 @@ Open the [browser inspector](https://ai-model-inspector.com/#upload-panel) and c
 
 The inspector reads declarations and metadata. Weight and array values and model execution are outside the available reports. Only GGUF and ONNX have file-based RAM estimates. The [standalone LLM memory estimator](https://ai-model-inspector.com/llm-memory-estimator) estimates RAM or VRAM from architecture and workload settings without a model file.
 
-Compare available fields across two models of the same format or download the parsed report as JSON. A single GGUF or ONNX file can also be hashed locally with SHA-256.
+On the [Compare page](https://ai-model-inspector.com/compare), add one model of the same format to each dropzone, including its companions. The [Nemotron sample report](https://ai-model-inspector.com/samples/nvidia-nemotron-3-5-bolt-e4b-4gb) shows a GGUF language model and its vision/audio projector. You can download individual inspections as JSON and hash a single GGUF or ONNX file locally with SHA-256.
 
 ## Privacy
 

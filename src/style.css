@@ -509,6 +509,31 @@ body {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+.upload-slot {
+  min-width: 0;
+}
+
+.folder-button {
+  margin-top: 0.7rem;
+}
+
+.selection-choices {
+  display: grid;
+  justify-items: start;
+  gap: 0.7rem;
+  margin-top: 0.8rem;
+}
+
+.selection-choices label {
+  display: grid;
+  gap: 0.25rem;
+  max-width: 100%;
+}
+
+.selection-choices select {
+  max-width: 100%;
+}
+
 .dropzone {
   position: relative;
   display: grid;
@@ -618,10 +643,6 @@ body {
 
 .upload-feedback {
   padding: 1rem 0.5rem 0.25rem;
-}
-
-.folder-button {
-  margin-bottom: 0.7rem;
 }
 
 .hash-action-text {

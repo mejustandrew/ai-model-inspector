@@ -7,14 +7,15 @@ AI Model Inspector is a static Vite application for inspecting model metadata, t
 | Location | Role |
 | --- | --- |
 | `index.html`, `src/main.js`, `src/style.css` | Static homepage, interactive inspector, and inspector styles. The runtime renders its own homepage markup. |
+| `compare.html` | Compare page with two model inputs. It uses the same inspector runtime and styles. |
 | `src/modelInput.js`, `src/modelSelection.js`, `src/modelParserRegistry.js` | Normalize selected files and paths, detect formats, and group model files with their companions. |
 | `src/*Parser.js`, `src/modelReport.js`, `src/reportPresentation.js` | Read format-specific metadata and build and present reports with capabilities and inspection warnings. |
 | `llm-memory-estimator.html`, `src/manualEstimator.js`, `src/resourceEstimator.js` | Standalone memory planning form and calculation logic. The inspector also uses `resourceEstimator.js` for GGUF and ONNX estimates. |
 | `src/hashWorker.js` | Computes SHA-256 fingerprints for individual GGUF and ONNX files in a browser worker. |
-| `public/` | Static format guides, About and Privacy pages, shared content styles, and crawl files. `public/docs/` supplies the website's `/docs` routes. |
+| `public/` | Static guides, site pages, shared content styles, and crawl files. `public/docs/` supplies the website's `/docs` routes and `public/samples/` contains public model reports. |
 | `docs/` | Repository documentation, including the implementation plan and progress notes. |
 | `test/` | Node test suites, fixtures, and browser test pages. |
-| `vite.config.js`, `firebase.json` | Vite builds the two HTML entry points into `dist/`. Firebase Hosting serves that directory. Vite mirrors Firebase's extensionless routes during development and preview. |
+| `vite.config.js`, `firebase.json` | Vite builds the Inspect, Compare, and memory estimator entry points into `dist/`. Firebase Hosting serves that directory. Vite mirrors Firebase's extensionless routes during development and preview. |
 
 ## Inspection flow
 

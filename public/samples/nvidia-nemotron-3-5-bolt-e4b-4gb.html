@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>NVIDIA Nemotron 3.5 Bolt E4B GGUF Analysis | AI Model Inspector</title>
+  <meta name="description" content="Inspect extracted GGUF metadata from NVIDIA Nemotron 3.5 Bolt E4B, including its Q4_K_M language model and BF16 vision and audio companion.">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://ai-model-inspector.com/samples/nvidia-nemotron-3-5-bolt-e4b-4gb">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="NVIDIA Nemotron 3.5 Bolt E4B GGUF Analysis | AI Model Inspector">
+  <meta property="og:description" content="Inspect extracted GGUF metadata from NVIDIA Nemotron 3.5 Bolt E4B, including its Q4_K_M language model and BF16 vision and audio companion.">
+  <meta property="og:url" content="https://ai-model-inspector.com/samples/nvidia-nemotron-3-5-bolt-e4b-4gb">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="NVIDIA Nemotron 3.5 Bolt E4B GGUF Analysis | AI Model Inspector">
+  <meta name="twitter:description" content="Inspect extracted GGUF metadata from NVIDIA Nemotron 3.5 Bolt E4B, including its Q4_K_M language model and BF16 vision and audio companion.">
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/content.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"NVIDIA Nemotron 3.5 Bolt E4B GGUF Analysis | AI Model Inspector","url":"https://ai-model-inspector.com/samples/nvidia-nemotron-3-5-bolt-e4b-4gb","description":"Inspect extracted GGUF metadata from NVIDIA Nemotron 3.5 Bolt E4B, including its Q4_K_M language model and BF16 vision and audio companion.","about":{"@id":"https://ai-model-inspector.com/#application"}}</script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/">AI Model Inspector</a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="/">Inspect</a>
+      <a href="/compare">Compare</a>
+      <a href="/docs">Docs</a>
+    </nav>
+  </header>
+  <main class="page">
+    <article class="article">
+      <p class="eyebrow">Sample inspection</p>
+      <h1>NVIDIA Nemotron 3.5 Bolt E4B 4GB</h1>
+      <p class="lede">This GGUF release pairs a Q4_K_M language model with a BF16 companion that contains vision and audio encoders. This report uses metadata and tensor descriptors extracted from both files.</p>
+
+      <h2 id="files">Model files</h2>
+      <p><code>Nemotron-3.5-Bolt-E4B-Q4_K_M.gguf</code> declares <code>general.type = model</code> and <code>general.architecture = gemma4</code>. <code>Nemotron-3.5-Bolt-E4B-mmproj-BF16.gguf</code> declares <code>general.type = mmproj</code> and <code>general.architecture = clip</code>.</p>
+      <table>
+        <thead><tr><th scope="col">Component</th><th scope="col">File size</th><th scope="col">GGUF version</th><th scope="col">Tensor descriptors</th><th scope="col">Metadata entries</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Language model</th><td>6,180,446,208 bytes</td><td>3</td><td>720</td><td>46</td></tr>
+          <tr><th scope="row">Vision and audio companion</th><td>991,551,840 bytes</td><td>3</td><td>1,411</td><td>31</td></tr>
+        </tbody>
+      </table>
+      <p>Together the files occupy 6.68 GiB on disk (7,171,998,048 bytes).</p>
+
+      <h2 id="architecture">Architecture</h2>
+      <p>The language model declares 42 blocks, an embedding width of 2,560, and a context length of 65,536 tokens. Its attention metadata lists 8 query heads, 2 key-value heads, a 512-token sliding window, and 18 shared KV layers.</p>
+      <table>
+        <thead><tr><th scope="col">Encoder</th><th scope="col">Projector type</th><th scope="col">Blocks</th><th scope="col">Embedding width</th><th scope="col">Projection width</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Vision</th><td><code>gemma4v</code></td><td>16</td><td>768</td><td>2,560</td></tr>
+          <tr><th scope="row">Audio</th><td><code>gemma4a</code></td><td>12</td><td>1,024</td><td>2,560</td></tr>
+        </tbody>
+      </table>
+      <p>The vision metadata also declares an image size of 224 and a patch size of 16. The audio metadata declares 128 mel bins. Both projectors declare an output width that matches the language model’s embedding width.</p>
+
+      <h2 id="tensors">Example tensor descriptors</h2>
+      <table>
+        <thead><tr><th scope="col">Component</th><th scope="col">Tensor</th><th scope="col">Dimensions in GGUF order</th><th scope="col">GGML type ID</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Language</th><td><code>token_embd.weight</code></td><td>2,560 × 262,144</td><td>8</td></tr>
+          <tr><th scope="row">Language</th><td><code>blk.0.attn_q.weight</code></td><td>2,560 × 2,048</td><td>12</td></tr>
+          <tr><th scope="row">Vision</th><td><code>v.blk.0.attn_q.weight</code></td><td>768 × 768</td><td>30</td></tr>
+          <tr><th scope="row">Audio</th><td><code>a.blk.0.ffn_up.weight</code></td><td>1,024 × 4,096</td><td>30</td></tr>
+        </tbody>
+      </table>
+      <p>The Q4_K_M file contains several tensor storage types. The tensor index exposes the type ID for each descriptor.</p>
+
+      <h2 id="source">Inspect the files</h2>
+      <p><a href="/#upload-panel">Open the inspector</a> and select both GGUF files together. The report shows the language model and the companion in the same inspection.</p>
+      <p>This sample was extracted from revision <code>0e5d71f</code> of <a href="https://huggingface.co/nvidia/NVIDIA-Nemotron-3.5-Bolt-E4B-4GB/tree/main">NVIDIA’s Hugging Face repository</a>. It contains selected file metadata and tensor descriptors.</p>
+    </article>
+    <nav class="article-nav" aria-label="On this page">
+      <strong>On this page</strong>
+      <a href="#files">Model files</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#tensors">Example tensor descriptors</a>
+      <a href="#source">Inspect the files</a>
+    </nav>
+  </main>
+  <footer class="site-footer">
+    <nav aria-label="Footer">
+      <a href="/">Inspector</a><a href="/compare">Compare</a><a href="/docs">Documentation</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="https://github.com/mejustandrew/ai-model-inspector">GitHub</a>
+    </nav>
+  </footer>
+</body>
+</html>

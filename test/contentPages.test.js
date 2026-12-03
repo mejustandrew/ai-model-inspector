@@ -18,6 +18,7 @@ const formatPages = [
 ].map((route) => [route, `public${route}.html`]);
 const pages = [
   ['/', 'index.html'],
+  ['/compare', 'compare.html'],
   ...formatPages,
   ['/llm-memory-estimator', 'llm-memory-estimator.html'],
   ['/docs', 'public/docs/index.html'],
@@ -30,6 +31,7 @@ const pages = [
   ['/docs/compare-models', 'public/docs/compare-models.html'],
   ['/about', 'public/about.html'],
   ['/privacy', 'public/privacy.html'],
+  ['/samples/nvidia-nemotron-3-5-bolt-e4b-4gb', 'public/samples/nvidia-nemotron-3-5-bolt-e4b-4gb.html'],
 ];
 
 function count(html, pattern) {
@@ -49,6 +51,17 @@ test('homepage runtime preserves the static affiliate message', async () => {
   assert.ok(message, 'static homepage needs the affiliate message');
   const template = script.slice(script.indexOf('app.innerHTML = `'), script.indexOf('`;'));
   assert.ok(template.includes(message), 'homepage render must preserve the affiliate message');
+});
+
+test('inspection links to the separate comparison tool and public model sample', async () => {
+  const [home, compare, script] = await Promise.all(['index.html', 'compare.html', 'src/main.js']
+    .map((filename) => readFile(path.join(root, filename), 'utf8')));
+  assert.match(compare, /id="app" data-page="compare"/);
+  assert.match(compare, /<script type="module" src="\/src\/main\.js"><\/script>/);
+  for (const html of [home, script]) {
+    assert.ok(html.includes('href="/compare"'));
+    assert.ok(html.includes('href="/samples/nvidia-nemotron-3-5-bolt-e4b-4gb"'));
+  }
 });
 
 test('every public page has unique crawlable metadata and one h1', async () => {

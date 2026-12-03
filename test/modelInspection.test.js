@@ -8,23 +8,34 @@ import { createModelReport } from '../src/modelReport.js';
 import { readDroppedFiles, resolveModelSelection } from '../src/modelSelection.js';
 import { parseOnnx } from '../src/onnxParser.js';
 
-function ggufModel() {
-  const bytes = Buffer.alloc(100);
-  bytes.write('GGUF');
-  bytes.writeUInt32LE(3, 4);
-  bytes.writeBigUInt64LE(1n, 8); // Tensor count
-  bytes.writeBigUInt64LE(1n, 16); // Metadata count
-  bytes.writeBigUInt64LE(12n, 24);
-  bytes.write('general.name', 32);
-  bytes.writeUInt32LE(8, 44); // Metadata type: string
-  bytes.writeBigUInt64LE(4n, 48);
-  bytes.write('Demo', 56);
-  bytes.writeBigUInt64LE(1n, 60);
-  bytes.write('w', 68);
-  bytes.writeUInt32LE(1, 69); // Dimension count
-  bytes.writeBigUInt64LE(1n, 73);
-  bytes.writeFloatLE(1, 96); // Tensor data, padded to 32-byte alignment
-  return bytes;
+function ggufUint32(value) {
+  const buffer = Buffer.alloc(4);
+  buffer.writeUInt32LE(value);
+  return buffer;
+}
+
+function ggufUint64(value) {
+  const buffer = Buffer.alloc(8);
+  buffer.writeBigUInt64LE(BigInt(value));
+  return buffer;
+}
+
+function ggufString(value) {
+  const bytes = Buffer.from(value);
+  return Buffer.concat([ggufUint64(bytes.length), bytes]);
+}
+
+function ggufModel(metadata = { 'general.name': 'Demo' }, tensorName = 'w', offset = 0) {
+  const entries = Object.entries(metadata).map(([key, value]) => Buffer.concat([
+    ggufString(key),
+    ...(typeof value === 'string' ? [ggufUint32(8), ggufString(value)] : [ggufUint32(4), ggufUint32(value)]),
+  ]));
+  const header = Buffer.concat([
+    Buffer.from('GGUF'), ggufUint32(3), ggufUint64(1), ggufUint64(entries.length), ...entries,
+    ggufString(tensorName), ggufUint32(1), ggufUint64(1), ggufUint32(0), ggufUint64(offset),
+  ]);
+  const padding = (32 - header.length % 32) % 32;
+  return Buffer.concat([header, Buffer.alloc(padding + 4)]);
 }
 
 test('input sets preserve directory and supplied paths and group exact siblings', () => {
@@ -171,10 +182,78 @@ function selectionFile(path, content = '') {
   return { path, file: new File([content], path.split('/').at(-1)) };
 }
 
-function modelShard(path, format) {
+const languageModelMetadata = {
+  'general.architecture': 'gemma4',
+  'general.type': 'model',
+  'gemma4.embedding_length': 2560,
+};
+
+const projectorMetadata = {
+  'general.architecture': 'clip',
+  'general.type': 'mmproj',
+  'clip.vision.projection_dim': 2560,
+  'clip.audio.projection_dim': 2560,
+};
+
+test('selection pairs a matching GGUF projector with its language model regardless of input order', async () => {
+  const model = selectionFile('repo/Demo-Q4_K_M.gguf', ggufModel(languageModelMetadata));
+  const projector = selectionFile('repo/Demo-mmproj-BF16.gguf', ggufModel(projectorMetadata, 'v.weight'));
+  const [candidate, ...others] = await resolveModelSelection([projector, model]);
+  assert.deepEqual(others, []);
+  assert.equal(candidate.ggufRole, 'model');
+  assert.deepEqual(candidate.group.entries.map(({ path }) => path), [model.path, projector.path]);
+  const report = await candidate.inspect();
+  assert.equal(report.status, 'complete');
+  assert.equal(report.capabilities.memory, true);
+  assert.deepEqual(report.tensors.map(({ name }) => name), ['w']);
+  assert.equal(report.projector.path, projector.path);
+  assert.equal(report.projector.report.format, 'gguf');
+  assert.equal(report.projector.report.ggufRole, 'projector');
+  assert.equal(report.projector.report.capabilities.memory, false);
+  assert.deepEqual(report.projector.report.tensors.map(({ name }) => name), ['v.weight']);
+});
+
+test('selection leaves ambiguous GGUFs separate until the user chooses the pair', async () => {
+  const model = selectionFile('repo/Demo-Q4_K_M.gguf', ggufModel(languageModelMetadata));
+  const otherModel = selectionFile('repo/Demo-Q8_0.gguf', ggufModel(languageModelMetadata));
+  const projector = selectionFile('repo/mmproj-Demo-F16.gguf', ggufModel(projectorMetadata));
+  const files = [model, otherModel, projector];
+  assert.deepEqual((await resolveModelSelection(files)).map(({ ggufRole }) => ggufRole), [
+    'model', 'model', 'projector',
+  ]);
+  const [candidate, ...others] = await resolveModelSelection(files, {
+    ggufPair: { modelPath: otherModel.path, projectorPath: projector.path },
+  });
+  assert.deepEqual(others, []);
+  assert.deepEqual(candidate.group.entries.map(({ path }) => path), [otherModel.path, projector.path]);
+});
+
+test('selection requires projector metadata and rejects incompatible output dimensions', async () => {
+  const model = selectionFile('repo/Demo-Q4_K_M.gguf', ggufModel(languageModelMetadata));
+  const wrongDimensions = { ...projectorMetadata, 'clip.audio.projection_dim': 2048 };
+  const projector = selectionFile('repo/mmproj-Demo-F16.gguf', ggufModel(wrongDimensions));
+  assert.equal((await resolveModelSelection([model, projector])).length, 2);
+  await assert.rejects(resolveModelSelection([model, projector], {
+    ggufPair: { modelPath: model.path, projectorPath: projector.path },
+  }), /dimensions do not match/);
+  const ordinaryModel = selectionFile(projector.path, ggufModel(languageModelMetadata));
+  assert.equal((await resolveModelSelection([model, ordinaryModel])).length, 2);
+});
+
+test('GGUF reports retain inspectable tensor descriptors when an offset is outside the file', async () => {
+  const model = selectionFile('Demo-Q4_K_M.gguf', ggufModel(languageModelMetadata, 'w', 4));
+  const [candidate] = await resolveModelSelection([model]);
+  const report = await candidate.inspect();
+  assert.equal(report.status, 'partial');
+  assert.equal(report.tensors.length, 1);
+  assert.equal(report.warnings[0].code, 'gguf.tensor_offsets_out_of_bounds');
+  assert.equal(report.warnings[0].path, model.path);
+});
+
+function modelShard(path, format, tensorName = 'weight') {
   const header = Buffer.from(JSON.stringify({
     __metadata__: { format },
-    weight: { dtype: 'F32', shape: [1], data_offsets: [0, 4] },
+    [tensorName]: { dtype: 'F32', shape: [1], data_offsets: [0, 4] },
   }));
   const prefix = Buffer.alloc(8);
   prefix.writeBigUInt64LE(BigInt(header.length));
@@ -202,6 +281,21 @@ test('selection inspects indexes before selected shards and uses exact relative 
   const report = await candidates[0].inspect();
   assert.equal(report.status, 'partial');
   assert.ok(report.warnings.some(({ path }) => path === 'Repo/weights/next.safetensors'));
+});
+
+test('selection resolves dozens of indexed SafeTensors shards as one model', async () => {
+  const shardNames = Array.from({ length: 32 }, (_, index) => `weights/part-${index}.safetensors`);
+  const tensorNames = shardNames.map((_, index) => `weights.${index}`);
+  const shards = shardNames.map((name, index) => modelShard(`repo/${name}`, 'pt', tensorNames[index]));
+  const index = selectionFile('repo/model.safetensors.index.json', JSON.stringify({
+    weight_map: Object.fromEntries(tensorNames.map((name, index) => [name, shardNames[index]])),
+  }));
+  const [candidate, ...others] = await resolveModelSelection([...shards, index]);
+  assert.deepEqual(others, []);
+  assert.equal(candidate.group.entries.length, 33);
+  const report = await candidate.inspect();
+  assert.equal(report.status, 'complete');
+  assert.deepEqual(report.tensors.map(({ name }) => name), tensorNames);
 });
 
 test('selection coalesces MLX config and index detections into one model', async () => {
