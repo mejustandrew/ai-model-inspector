@@ -50,14 +50,15 @@ app.innerHTML = `
     <section class="hero">
       <p class="eyebrow">Local model file analysis</p>
       <h1>Inspect AI model files in your browser</h1>
+      <p class="affiliate-message"><a href="https://runpod.io?ref=160aj2j9" rel="sponsored noopener" target="_blank">Run the model you want and more with Runpod. Get free credits to start using this link.</a></p>
       <div id="hero-description">
-      <p class="source-link">
-        The project is
-        <a href="https://github.com/mejustandrew/ai-model-inspector" rel="noreferrer" target="_blank">
-          public on GitHub.
-        </a>
-      </p>
-      <p class="affiliate-message"><a href="https://runpod.io?ref=160aj2j9" rel="sponsored noopener" target="_blank">Run the model you want and more with Runpod. Get $5 free credits to start using this link.</a></p></div>
+        <p class="source-link">
+          The project is
+          <a href="https://github.com/mejustandrew/ai-model-inspector" rel="noreferrer" target="_blank">
+            public on GitHub.
+          </a>
+        </p>
+      </div>
     </section>
 
 
