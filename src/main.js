@@ -1,4 +1,3 @@
-import './style.css';
 import { readDroppedFiles, resolveModelSelection } from './modelSelection.js';
 import {
   comparableValuesEqual, getComparisonRecords, getOverviewFields, getReportTables,

@@ -172,6 +172,10 @@ test('internal links on static pages resolve to public routes', async () => {
     for (const href of hrefs) {
       const target = href.split('#')[0].split('?')[0];
       if (!target || target === '/') continue;
+      if (target === '/src/style.css') {
+        assert.ok(existsSync(path.join(root, 'src/style.css')), `${route} has a broken asset link to ${target}`);
+        continue;
+      }
       if (target === '/icon.svg' || target === '/content.css') {
         assert.ok(existsSync(path.join(root, 'public', target.slice(1))), `${route} has a broken asset link to ${target}`);
         continue;
