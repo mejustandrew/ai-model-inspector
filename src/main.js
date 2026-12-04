@@ -27,10 +27,11 @@ function modelSlotMarkup(prefix, label) {
         <span class="model-selection-details"></span>
       </div>
       <div class="model-actions">
-        <button type="button" class="choose-files">Choose files</button>
-        <button type="button" class="secondary-button choose-folder">Choose folder</button>
+        <button type="button" class="choose-files">${label ? 'Choose files' : 'Choose model'}</button>
+        ${label ? '<button type="button" class="secondary-button choose-folder">Choose folder</button>' : ''}
         <button type="button" class="secondary-button remove-model hidden">Remove</button>
       </div>
+      ${label ? '' : app.querySelector('.sample-invitation')?.outerHTML || ''}
     </div>
     <input id="${prefix}file-input" type="file" multiple hidden />
     <input id="${prefix}folder-input" type="file" webkitdirectory multiple hidden />
@@ -85,6 +86,16 @@ app.innerHTML = `
           </button>
         </div>
     </section>
+    ${isComparePage ? '' : `<dialog class="model-picker" id="model-picker" aria-labelledby="model-picker-title">
+      <form method="dialog">
+        <h2 id="model-picker-title">Choose model</h2>
+        <div class="model-actions">
+          <button type="button" id="pick-files">Choose files</button>
+          <button type="button" class="secondary-button" id="pick-folder">Choose folder</button>
+          <button class="secondary-button">Cancel</button>
+        </div>
+      </form>
+    </dialog>`}
     <div class="results-layout" id="results-layout">
       <section
         class="panel results-navigation hidden"
@@ -1062,8 +1073,8 @@ function renderSlotSelections() {
     view.selection.classList.toggle('hidden', !slot);
     view.remove.classList.toggle('hidden', !slot);
     const label = isComparePage ? ` for Model ${index === 0 ? 'A' : 'B'}` : '';
-    view.chooseFiles.setAttribute('aria-label', 'Choose files' + label);
-    view.chooseFolder.setAttribute('aria-label', 'Choose folder' + label);
+    view.chooseFiles.setAttribute('aria-label', (isComparePage ? 'Choose files' : 'Choose model') + label);
+    view.chooseFolder?.setAttribute('aria-label', 'Choose folder' + label);
     view.remove.setAttribute('aria-label', isComparePage ? `Remove Model ${index === 0 ? 'A' : 'B'}` : 'Remove model');
     if (!slot) return;
     const { result, group } = slot;
@@ -2369,9 +2380,27 @@ function handleFileInput(event, slotIndex) {
 }
 
 uploadSlots.forEach((view, slotIndex) => {
-  view.chooseFolder.hidden = !('webkitdirectory' in view.folder);
-  view.chooseFiles.addEventListener('click', () => view.files.click());
-  view.chooseFolder.addEventListener('click', () => view.folder.click());
+  if (isComparePage) {
+    view.chooseFolder.hidden = !('webkitdirectory' in view.folder);
+    view.chooseFiles.addEventListener('click', () => view.files.click());
+    view.chooseFolder.addEventListener('click', () => view.folder.click());
+  } else {
+    const picker = document.querySelector('#model-picker');
+    const folderButton = document.querySelector('#pick-folder');
+    folderButton.hidden = !('webkitdirectory' in view.folder);
+    view.chooseFiles.addEventListener('click', () => {
+      if (typeof picker.showModal === 'function') picker.showModal();
+      else view.files.click();
+    });
+    document.querySelector('#pick-files').addEventListener('click', () => {
+      picker.close();
+      view.files.click();
+    });
+    folderButton.addEventListener('click', () => {
+      picker.close();
+      view.folder.click();
+    });
+  }
   view.remove.addEventListener('click', () => removeUploadSlot(slotIndex));
   for (const input of [view.files, view.folder]) {
     input.addEventListener('change', (event) => handleFileInput(event, slotIndex));

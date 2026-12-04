@@ -1460,7 +1460,7 @@ button:hover {
 @media (min-width: 721px) and (max-width: 1140px) {
   .inspect-home .site-header { padding-right: 7rem; }
 }
-.inspect-home .upload-panel { box-shadow: none; border-radius: 16px; }
+.inspect-home .upload-panel { padding: 0; border: 0; background: transparent; box-shadow: none; backdrop-filter: none; }
 .inspect-home .dropzone:not(.is-selected) {
   padding: 2rem 1rem;
   border-width: 1px;
@@ -1474,3 +1474,10 @@ button:hover {
 @media (max-width: 600px) {
   .inspect-home .shell { width: calc(100% - 2rem); }
 }
+
+.inspect-home .sample-invitation { margin: .25rem 0 0; color: var(--muted); }
+.inspect-home .sample-invitation a { color: var(--accent-strong); }
+.inspect-home .dropzone.is-selected .sample-invitation { display: none; }
+.model-picker { width: min(26rem, calc(100% - 2rem)); padding: 1rem; border: 1px solid var(--panel-border); border-radius: 16px; background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
+.model-picker::backdrop { background: rgb(5 13 24 / 50%); }
+.model-picker h2 { margin: 0 0 .85rem; font-size: 1.125rem; }

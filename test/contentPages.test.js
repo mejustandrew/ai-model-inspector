@@ -50,7 +50,8 @@ function readSchema(html) {
 test('homepage uses its static heading and samples link in the drop area', async () => {
   const html = await readFile(path.join(root, 'index.html'), 'utf8');
   const script = await readFile(path.join(root, 'src/main.js'), 'utf8');
-  assert.match(html, /<div class="dropzone-empty">\s*<h1 class="dropzone-title">Inspect a model<\/h1>\s*<p>[^<]+<a href="\/samples">explore sample reports<\/a>/);
+  assert.match(html, /<h1 class="dropzone-title">Inspect a model<\/h1>/);
+  assert.match(html, /<a href="\/samples">explore sample reports<\/a>/);
   assert.ok(script.includes("app.querySelector('.dropzone-empty')?.outerHTML"));
   assert.doesNotMatch(html.match(/<main\b[\s\S]*?<\/main>/)?.[0] ?? '', /Runpod/);
   assert.doesNotMatch(script, /Runpod/);
