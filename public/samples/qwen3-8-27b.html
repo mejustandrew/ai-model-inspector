@@ -24,6 +24,13 @@
     <nav class="site-nav" aria-label="Primary">
       <a href="/">Inspect</a>
       <a href="/compare">Compare</a>
+      <details class="samples-dropdown">
+        <summary>Samples</summary>
+        <ul class="samples-menu">
+          <li><a href="/samples/nvidia-nemotron-3-5-bolt-e4b-4gb">NVIDIA Nemotron 3.5 Bolt E4B<small>GGUF · Language model and projector</small></a></li>
+          <li><a href="/samples/qwen3-8-27b" aria-current="page">Qwen3.8-27B<small>SafeTensors · 18 shards</small></a></li>
+        </ul>
+      </details>
       <a href="/docs">Docs</a>
     </nav>
   </header>
@@ -65,7 +72,12 @@
       <h2 id="source">Inspect the files</h2>
       <p><a href="/#upload-panel">Open the inspector</a> and select the index and all 18 shards together, or choose the folder containing them. The inspector groups them into one report.</p>
       <p>The tensor descriptors came from the index and headers at local revision <code>3756181</code>. The architecture values came from <code>config.json</code>. <a href="https://huggingface.co/Qwen/Qwen3.8-27B">Qwen’s public model repository</a>.</p>
-      <p>See also the <a href="/samples/nvidia-nemotron-3-5-bolt-e4b-4gb">Nemotron GGUF sample</a>.</p>
+      <nav class="sample-related" aria-label="More sample inspections">
+        <a class="card" href="/samples/nvidia-nemotron-3-5-bolt-e4b-4gb">
+          <strong>NVIDIA Nemotron 3.5 Bolt E4B</strong>
+          <span>GGUF · Language model and projector</span>
+        </a>
+      </nav>
     </article>
     <nav class="article-nav" aria-label="On this page">
       <strong>On this page</strong>

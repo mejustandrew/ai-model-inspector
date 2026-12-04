@@ -1,6 +1,19 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>About AI Model Inspector</title><meta name="description" content="AI Model Inspector is an open-source browser tool for inspecting local model files, comparing reports, and estimating inference memory for GGUF and ONNX."><link rel="canonical" href="https://ai-model-inspector.com/about"><meta property="og:type" content="website"><meta property="og:title" content="About AI Model Inspector"><meta property="og:description" content="An open-source browser tool for inspecting model files directly on your device."><meta property="og:url" content="https://ai-model-inspector.com/about"><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/content.css"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Inspect","item":"https://ai-model-inspector.com/"},{"@type":"ListItem","position":2,"name":"About","item":"https://ai-model-inspector.com/about"}]}</script></head>
-<body><header class="site-header"><a class="brand" href="/">AI Model Inspector</a><nav class="site-nav" aria-label="Primary"><a href="/">Inspect</a><a href="/docs">Docs</a><a href="/about" aria-current="page">About</a><a href="https://github.com/mejustandrew/ai-model-inspector">GitHub</a></nav></header>
+<body><header class="site-header"><a class="brand" href="/">AI Model Inspector</a><nav class="site-nav" aria-label="Primary">
+        <a href="/">Inspect</a>
+        <a href="/compare">Compare</a>
+        <details class="samples-dropdown">
+          <summary>Samples</summary>
+          <ul class="samples-menu">
+            <li><a href="/samples/nvidia-nemotron-3-5-bolt-e4b-4gb">NVIDIA Nemotron 3.5 Bolt E4B<small>GGUF · Language model and projector</small></a></li>
+            <li><a href="/samples/qwen3-8-27b">Qwen3.8-27B<small>SafeTensors · 18 shards</small></a></li>
+          </ul>
+        </details>
+        <a href="/docs">Docs</a>
+        <a href="/about" aria-current="page">About</a>
+        <a href="https://github.com/mejustandrew/ai-model-inspector">GitHub</a>
+      </nav></header>
 <main class="page"><article class="article"><p class="breadcrumbs"><a href="/">Inspect</a> / About</p><p class="eyebrow">About the project</p><h1>About AI Model Inspector</h1><p class="lede">AI Model Inspector is a small open-source tool for looking inside model files without first installing a model runtime or uploading the model to an inspection service.</p>
 <h2>What it does</h2><p>AI Model Inspector reads supported metadata, tensor descriptors, and graph declarations for GGUF, ONNX, SafeTensors, MLX, NumPy, OpenVINO IR, TFLite, and standalone Core ML files. The <a href="/docs#file-formats">format guides</a> explain the input files and fields each report supports.</p><p>The inspector compares available report fields across two models of the same format and exports parsed results as JSON. It can also calculate a SHA-256 fingerprint for a single GGUF or ONNX file. Inference RAM estimates are available for GGUF and ONNX, with alternative quantization projections for GGUF.</p>
 <h2>Why local inspection is useful</h2><p>Model files can be large, private, or inconvenient to move. The parsers and hash worker run in the browser, and AI Model Inspector has no model-upload endpoint. Local processing also makes it easier to inspect a file directly from removable or local storage. The tradeoff is that parsing uses your device's memory and CPU, and a very large or malformed file can be slow.</p>

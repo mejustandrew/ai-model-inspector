@@ -1,6 +1,19 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Documentation | AI Model Inspector</title><meta name="description" content="Format guides and workflow documentation for local model inspection, comparison, and inference memory estimates in AI Model Inspector."><link rel="canonical" href="https://ai-model-inspector.com/docs"><meta property="og:type" content="website"><meta property="og:title" content="AI Model Inspector documentation"><meta property="og:description" content="Format guides and workflow documentation for local model inspection, comparison, and inference memory estimates in AI Model Inspector."><meta property="og:url" content="https://ai-model-inspector.com/docs"><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/content.css"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Inspect","item":"https://ai-model-inspector.com/"},{"@type":"ListItem","position":2,"name":"Documentation","item":"https://ai-model-inspector.com/docs"}]}</script></head>
-<body><header class="site-header"><a class="brand" href="/">AI Model Inspector</a><nav class="site-nav" aria-label="Primary"><a href="/">Inspect</a><a href="/docs" aria-current="page">Docs</a><a href="/about">About</a><a href="https://github.com/mejustandrew/ai-model-inspector">GitHub</a></nav></header>
+<body><header class="site-header"><a class="brand" href="/">AI Model Inspector</a><nav class="site-nav" aria-label="Primary">
+        <a href="/">Inspect</a>
+        <a href="/compare">Compare</a>
+        <details class="samples-dropdown">
+          <summary>Samples</summary>
+          <ul class="samples-menu">
+            <li><a href="/samples/nvidia-nemotron-3-5-bolt-e4b-4gb">NVIDIA Nemotron 3.5 Bolt E4B<small>GGUF · Language model and projector</small></a></li>
+            <li><a href="/samples/qwen3-8-27b">Qwen3.8-27B<small>SafeTensors · 18 shards</small></a></li>
+          </ul>
+        </details>
+        <a href="/docs" aria-current="page">Docs</a>
+        <a href="/about">About</a>
+        <a href="https://github.com/mejustandrew/ai-model-inspector">GitHub</a>
+      </nav></header>
 <main class="page"><article class="article"><p class="breadcrumbs"><a href="/">Inspect</a> / Documentation</p><p class="eyebrow">Technical reference</p><h1>AI Model Inspector documentation</h1><p class="lede">These pages explain the information the inspector reads and how its estimates are calculated. They follow the current source code, including its limits.</p>
 <h2 id="file-formats">File formats</h2>
 <div class="card-grid">

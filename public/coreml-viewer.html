@@ -19,7 +19,20 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Core ML Viewer for Standalone .mlmodel Files | AI Model Inspector","url":"https://ai-model-inspector.com/coreml-viewer","description":"Inspect a standalone Core ML .mlmodel file’s specification version, model type, interface, and metadata locally in your browser.","about":{"@id":"https://ai-model-inspector.com/#application"}}</script>
 </head>
 <body>
-<header class="site-header"><a class="brand" href="/">AI Model Inspector</a><nav class="site-nav" aria-label="Primary"><a href="/">Inspect</a><a href="/llm-memory-estimator">Memory Estimator</a><a href="/docs">Docs</a><a href="/about">About</a></nav></header>
+<header class="site-header"><a class="brand" href="/">AI Model Inspector</a><nav class="site-nav" aria-label="Primary">
+        <a href="/">Inspect</a>
+        <a href="/compare">Compare</a>
+        <details class="samples-dropdown">
+          <summary>Samples</summary>
+          <ul class="samples-menu">
+            <li><a href="/samples/nvidia-nemotron-3-5-bolt-e4b-4gb">NVIDIA Nemotron 3.5 Bolt E4B<small>GGUF · Language model and projector</small></a></li>
+            <li><a href="/samples/qwen3-8-27b">Qwen3.8-27B<small>SafeTensors · 18 shards</small></a></li>
+          </ul>
+        </details>
+        <a href="/llm-memory-estimator">Memory Estimator</a>
+        <a href="/docs">Docs</a>
+        <a href="/about">About</a>
+      </nav></header>
 <main class="page">
   <article class="article">
     <h1>Core ML viewer for standalone .mlmodel files</h1>

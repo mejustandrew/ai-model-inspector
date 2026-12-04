@@ -1,6 +1,19 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LLM Memory Estimator — RAM &amp; VRAM Without Upload | AI Model Inspector</title><meta name="description" content="Estimate LLM weights, KV cache and RAM or VRAM from parameter count, quantization and architecture. No model file required; formulas and assumptions included."><meta name="robots" content="index,follow"><link rel="canonical" href="https://ai-model-inspector.com/llm-memory-estimator"><meta property="og:type" content="website"><meta property="og:title" content="LLM Memory Estimator — RAM &amp; VRAM Without Upload | AI Model Inspector"><meta property="og:description" content="Estimate LLM weights, KV cache and RAM or VRAM from parameter count, quantization and architecture. No model file required; formulas and assumptions included."><meta property="og:url" content="https://ai-model-inspector.com/llm-memory-estimator"><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/content.css"><script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","name":"LLM Memory Estimator — RAM &amp; VRAM Without Upload","url":"https://ai-model-inspector.com/llm-memory-estimator","applicationCategory":"DeveloperApplication","operatingSystem":"Any modern web browser","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Estimate LLM weights, KV cache and RAM or VRAM from parameter count, quantization and architecture. No model file required; formulas and assumptions included.","browserRequirements":"JavaScript enabled for interactive tools"}</script><script type="module" src="/src/manualEstimator.js"></script></head>
-<body><header class="site-header"><a class="brand" href="/">AI Model Inspector</a><nav class="site-nav" aria-label="Primary"><a href="/">Inspect</a><a href="/llm-memory-estimator">Memory Estimator</a><a href="/docs">Docs</a><a href="/about">About</a></nav></header>
+<body><header class="site-header"><a class="brand" href="/">AI Model Inspector</a><nav class="site-nav" aria-label="Primary">
+        <a href="/">Inspect</a>
+        <a href="/compare">Compare</a>
+        <details class="samples-dropdown">
+          <summary>Samples</summary>
+          <ul class="samples-menu">
+            <li><a href="/samples/nvidia-nemotron-3-5-bolt-e4b-4gb">NVIDIA Nemotron 3.5 Bolt E4B<small>GGUF · Language model and projector</small></a></li>
+            <li><a href="/samples/qwen3-8-27b">Qwen3.8-27B<small>SafeTensors · 18 shards</small></a></li>
+          </ul>
+        </details>
+        <a href="/llm-memory-estimator">Memory Estimator</a>
+        <a href="/docs">Docs</a>
+        <a href="/about">About</a>
+      </nav></header>
 <main class="page"><article class="article">
 <p class="eyebrow">No file required</p><h1>LLM memory estimator</h1><p class="lede">Plan memory before downloading a model. Enter its stored parameter count and attention configuration, then explore how quantization, context, and simultaneous sequences affect the estimate.</p>
 <p>Copy architecture values from the model's published config or the <a href="/gguf-viewer">GGUF metadata viewer</a>. Parameter count alone cannot determine the KV cache. If a required value is unknown, leave it blank and obtain it before calculating. This tool is for dense, full-attention decoder inference.</p>

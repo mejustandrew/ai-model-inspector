@@ -1388,6 +1388,12 @@ button:hover {
   }
 }
 
+@media (max-width: 1120px) {
+  .site-header {
+    padding-inline-end: 5.4rem;
+  }
+}
+
 @media (max-width: 720px) {
   .graph-background {
     display: none;
@@ -1399,11 +1405,12 @@ button:hover {
   }
 
   .site-header {
-    padding: 1rem 3.5rem 0 0;
+    padding: 1rem 0 0;
     align-items: flex-start;
     flex-direction: column;
     gap: 0.55rem;
   }
+  .site-brand { max-width: calc(100% - 3.5rem); }
   .site-nav { flex-wrap: wrap; justify-content: flex-start; gap: 0.45rem 0.8rem; }
 
   .theme-toggle,

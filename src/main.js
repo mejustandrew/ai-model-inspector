@@ -16,16 +16,6 @@ const isComparePage = app.dataset.page === 'compare';
 
 app.innerHTML = `
   <canvas class="graph-background" id="graph-background" aria-hidden="true"></canvas>
-  <header class="site-header">
-    <a class="site-brand" href="/" aria-label="AI Model Inspector home">AI Model Inspector</a>
-    <nav class="site-nav" aria-label="Primary navigation">
-      <a href="/"${isComparePage ? '' : ' aria-current="page"'}>Inspect</a>
-      <a href="/compare"${isComparePage ? ' aria-current="page"' : ''}>Compare</a>
-      <a href="/docs">Docs</a>
-      <a href="/about">About</a>
-      <a href="https://github.com/mejustandrew/ai-model-inspector" rel="noreferrer" target="_blank">GitHub</a>
-    </nav>
-  </header>
   <div class="app-controls">
     <button
       class="theme-toggle"

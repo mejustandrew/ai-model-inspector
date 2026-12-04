@@ -1,6 +1,19 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>How to Read an ONNX Graph | AI Model Inspector</title><meta name="description" content="Interpret ONNX graph inputs, outputs, nodes, operators, initializers, tensor shapes, and dependency traces in AI Model Inspector."><link rel="canonical" href="https://ai-model-inspector.com/docs/onnx-graphs"><meta property="og:type" content="article"><meta property="og:title" content="How to read an ONNX graph"><meta property="og:description" content="Inputs, outputs, operators, initializers, tensors, shapes, and dependency traces explained."><meta property="og:url" content="https://ai-model-inspector.com/docs/onnx-graphs"><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/content.css"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Inspect","item":"https://ai-model-inspector.com/"},{"@type":"ListItem","position":2,"name":"Documentation","item":"https://ai-model-inspector.com/docs"},{"@type":"ListItem","position":3,"name":"ONNX graphs","item":"https://ai-model-inspector.com/docs/onnx-graphs"}]}</script></head>
-<body><header class="site-header"><a class="brand" href="/">AI Model Inspector</a><nav class="site-nav" aria-label="Primary"><a href="/">Inspect</a><a href="/docs" aria-current="page">Docs</a><a href="/about">About</a><a href="https://github.com/mejustandrew/ai-model-inspector">GitHub</a></nav></header>
+<body><header class="site-header"><a class="brand" href="/">AI Model Inspector</a><nav class="site-nav" aria-label="Primary">
+        <a href="/">Inspect</a>
+        <a href="/compare">Compare</a>
+        <details class="samples-dropdown">
+          <summary>Samples</summary>
+          <ul class="samples-menu">
+            <li><a href="/samples/nvidia-nemotron-3-5-bolt-e4b-4gb">NVIDIA Nemotron 3.5 Bolt E4B<small>GGUF · Language model and projector</small></a></li>
+            <li><a href="/samples/qwen3-8-27b">Qwen3.8-27B<small>SafeTensors · 18 shards</small></a></li>
+          </ul>
+        </details>
+        <a href="/docs" aria-current="page">Docs</a>
+        <a href="/about">About</a>
+        <a href="https://github.com/mejustandrew/ai-model-inspector">GitHub</a>
+      </nav></header>
 <main class="page"><article class="article"><p class="breadcrumbs"><a href="/">Inspect</a> / <a href="/docs">Docs</a> / ONNX graphs</p><p class="eyebrow">ONNX reference</p><h1>How to interpret the ONNX graph report</h1><p class="lede">The report follows tensor names through operator nodes. It is a structural view of the saved graph, not an execution trace.</p>
 <h2 id="interface">Graph inputs and outputs</h2><p>An input is a value the graph declares at its boundary. An output is a value the graph returns. The table shows the saved name and type. A tensor type includes an element type such as <code>float32</code> or <code>int64</code> and a shape such as <code>[batch_size, sequence_length, 768]</code>.</p><p>Numbers are fixed dimensions. Words are symbolic dimensions chosen by the model author. A question mark means the model did not provide a value the parser could display. A graph input that is also listed as an initializer is classified as an initializer input in the dependency trace, because it normally represents a stored value rather than user data.</p>
 <h2 id="nodes">Nodes, operators, and tensors</h2><p>A node applies an operator to named input tensors and produces named output tensors. <code>MatMul</code>, <code>Add</code>, and <code>Relu</code> are examples of operator types. A non-default domain is shown before the operator type. Node attributes can configure an operator, but the current report shows only how many attributes exist, not their values.</p><p>A tensor name connects a producer to one or more consumers. Intermediate tensors may have type and shape information when the model includes value-info records. If it does not, the connection can still be traced by name, but the report may not know its shape.</p>

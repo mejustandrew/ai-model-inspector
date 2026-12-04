@@ -34,6 +34,7 @@ const pages = [
   ['/samples/nvidia-nemotron-3-5-bolt-e4b-4gb', 'public/samples/nvidia-nemotron-3-5-bolt-e4b-4gb.html'],
   ['/samples/qwen3-8-27b', 'public/samples/qwen3-8-27b.html'],
 ];
+const sampleRoutes = pages.map(([route]) => route).filter((route) => route.startsWith('/samples/'));
 
 function count(html, pattern) {
   return [...html.matchAll(pattern)].length;
@@ -61,8 +62,28 @@ test('inspection links to the separate comparison tool and public model samples'
   assert.match(compare, /<script type="module" src="\/src\/main\.js"><\/script>/);
   for (const html of [home, script]) {
     assert.ok(html.includes('href="/compare"'));
-    for (const [route] of pages.filter(([route]) => route.startsWith('/samples/'))) {
+    for (const route of sampleRoutes) {
       assert.ok(html.includes(`href="${route}"`), `homepage is missing ${route}`);
+    }
+  }
+});
+
+test('every page offers a Samples dropdown and sample pages mark their current model', async () => {
+  for (const [route, filename] of pages) {
+    const html = await readFile(path.join(root, filename), 'utf8');
+    const dropdown = html.match(/<details class="samples-dropdown">([\s\S]*?)<\/details>/)?.[1];
+    assert.ok(dropdown, `${route} is missing the Samples dropdown`);
+    assert.ok(dropdown.includes('<summary>Samples</summary>'));
+    for (const sample of sampleRoutes) {
+      const link = dropdown.match(/<a href="([^"]+)"([^>]*)>/g)?.find((item) => item.includes(`href="${sample}"`));
+      assert.ok(link, `${route} is missing ${sample} from its dropdown`);
+      assert.equal(link.includes('aria-current="page"'), route === sample, `${route} has the wrong current item`);
+    }
+    if (sampleRoutes.includes(route)) {
+      const related = html.match(/<nav class="sample-related"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
+      for (const sample of sampleRoutes.filter((sample) => sample !== route)) {
+        assert.ok(related?.includes(`href="${sample}"`), `${route} is missing the direct link to ${sample}`);
+      }
     }
   }
 });
@@ -99,7 +120,7 @@ test('internal links on static pages resolve to public routes', async () => {
     for (const href of hrefs) {
       const target = href.split('#')[0].split('?')[0];
       if (!target || target === '/') continue;
-      if (target === '/icon.svg' || target === '/content.css') {
+      if (['/icon.svg', '/content.css', '/navigation.css'].includes(target)) {
         assert.ok(existsSync(path.join(root, 'public', target.slice(1))), `${route} has a broken asset link to ${target}`);
         continue;
       }

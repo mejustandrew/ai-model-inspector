@@ -19,7 +19,20 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"GGUF Viewer and RAM Estimator | AI Model Inspector","url":"https://ai-model-inspector.com/gguf-viewer","description":"Inspect GGUF v2 and v3 metadata and tensor descriptors locally. Compare quantized variants and estimate inference RAM.","about":{"@id":"https://ai-model-inspector.com/#application"}}</script>
 </head>
 <body>
-<header class="site-header"><a class="brand" href="/">AI Model Inspector</a><nav class="site-nav" aria-label="Primary"><a href="/">Inspect</a><a href="/llm-memory-estimator">Memory Estimator</a><a href="/docs">Docs</a><a href="/about">About</a></nav></header>
+<header class="site-header"><a class="brand" href="/">AI Model Inspector</a><nav class="site-nav" aria-label="Primary">
+        <a href="/">Inspect</a>
+        <a href="/compare">Compare</a>
+        <details class="samples-dropdown">
+          <summary>Samples</summary>
+          <ul class="samples-menu">
+            <li><a href="/samples/nvidia-nemotron-3-5-bolt-e4b-4gb">NVIDIA Nemotron 3.5 Bolt E4B<small>GGUF · Language model and projector</small></a></li>
+            <li><a href="/samples/qwen3-8-27b">Qwen3.8-27B<small>SafeTensors · 18 shards</small></a></li>
+          </ul>
+        </details>
+        <a href="/llm-memory-estimator">Memory Estimator</a>
+        <a href="/docs">Docs</a>
+        <a href="/about">About</a>
+      </nav></header>
 <main class="page"><article class="article">
 <p class="eyebrow">Local model inspection</p><h1>GGUF viewer for checking model variants</h1><p class="lede">Have a GGUF file and want to check what is inside before loading it into an inference engine? Read its declared architecture, context settings, tokenizer metadata, and tensor shapes directly in your browser.</p>
 <p><a class="card" href="/#upload-panel">Open the GGUF inspection tool →</a></p>

@@ -1,6 +1,19 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Inspecting ONNX Files | AI Model Inspector</title><meta name="description" content="Learn which ONNX model properties, graph inputs, outputs, nodes, initializers, shapes, and types AI Model Inspector extracts."><link rel="canonical" href="https://ai-model-inspector.com/docs/onnx"><meta property="og:type" content="article"><meta property="og:title" content="Inspecting ONNX files"><meta property="og:description" content="A focused guide to the ONNX information shown by AI Model Inspector."><meta property="og:url" content="https://ai-model-inspector.com/docs/onnx"><link rel="icon" href="/icon.svg"><link rel="stylesheet" href="/content.css"><script type="application/ld+json">{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Inspect","item":"https://ai-model-inspector.com/"},{"@type":"ListItem","position":2,"name":"Documentation","item":"https://ai-model-inspector.com/docs"},{"@type":"ListItem","position":3,"name":"ONNX files","item":"https://ai-model-inspector.com/docs/onnx"}]}</script></head>
-<body><header class="site-header"><a class="brand" href="/">AI Model Inspector</a><nav class="site-nav" aria-label="Primary"><a href="/">Inspect</a><a href="/docs" aria-current="page">Docs</a><a href="/about">About</a><a href="https://github.com/mejustandrew/ai-model-inspector">GitHub</a></nav></header>
+<body><header class="site-header"><a class="brand" href="/">AI Model Inspector</a><nav class="site-nav" aria-label="Primary">
+        <a href="/">Inspect</a>
+        <a href="/compare">Compare</a>
+        <details class="samples-dropdown">
+          <summary>Samples</summary>
+          <ul class="samples-menu">
+            <li><a href="/samples/nvidia-nemotron-3-5-bolt-e4b-4gb">NVIDIA Nemotron 3.5 Bolt E4B<small>GGUF · Language model and projector</small></a></li>
+            <li><a href="/samples/qwen3-8-27b">Qwen3.8-27B<small>SafeTensors · 18 shards</small></a></li>
+          </ul>
+        </details>
+        <a href="/docs" aria-current="page">Docs</a>
+        <a href="/about">About</a>
+        <a href="https://github.com/mejustandrew/ai-model-inspector">GitHub</a>
+      </nav></header>
 <main class="page"><article class="article"><p class="breadcrumbs"><a href="/">Inspect</a> / <a href="/docs">Docs</a> / ONNX</p><p class="eyebrow">ONNX reference</p><h1>What AI Model Inspector reads from an ONNX file</h1><p class="lede">ONNX stores a model as protobuf data. Its graph describes values flowing through operator nodes, while initializers usually hold learned weights or constants.</p>
 <h2 id="model">Model-level information</h2><p>The inspector reads the IR version, model version, producer name and version, domain, documentation string, imported operator sets, and string metadata properties. It also reports the graph name and counts for inputs, outputs, nodes, dense initializers, sparse initializers, and value-info records.</p><p>An operator-set import pairs a domain with a version. The default domain is displayed as <code>ai.onnx</code>. This helps identify the operator definitions a compatible runtime needs, but the inspector does not validate that every node conforms to the imported version.</p>
 <h2 id="graph">Graph structure</h2><p>Graph inputs and outputs include their names and declared types. For tensors, the report shows the element type and dimensions. A dimension can be a number, a symbolic name such as <code>batch_size</code>, or <code>?</code> when it is not specified. Sequence, map, optional, and sparse-tensor type descriptions are recognized, although only ordinary tensor types are retained as structured data for memory calculations.</p><p>Each node includes its name, operator type, domain, ordered input names, ordered output names, and attribute count. Attribute contents are skipped. Each dense initializer includes its name, data type, and dimensions; its raw values are not decoded.</p>
