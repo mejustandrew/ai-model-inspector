@@ -82,12 +82,21 @@ test('the sample catalog links to each report and records its source and revisio
   const html = await readFile(path.join(root, 'public/samples/index.html'), 'utf8');
   const entries = [...html.matchAll(/<li>([\s\S]*?)<\/li>/g)].map(([, entry]) => entry);
   assert.equal(entries.length, sampleRoutes.length);
-  for (const route of sampleRoutes) {
+  for (const [route, filename] of pages.filter(([route]) => sampleRoutes.includes(route))) {
     const entry = entries.find((item) => item.includes(`href="${route}"`));
     assert.ok(entry, `Missing catalog entry for ${route}`);
     assert.match(entry, /<p>[^<]+<\/p>/);
-    assert.match(entry, /href="https:\/\/huggingface\.co\/[^"]+"/);
-    assert.match(entry, /<code>[a-f0-9]{40}<\/code>/);
+    const source = entry.match(/href="(https:\/\/huggingface\.co\/[^"]+)"/)?.[1];
+    const revision = entry.match(/<a href="([^"]+)"><code>([a-f0-9]{40})<\/code><\/a>/);
+    assert.ok(source && revision, `${route} is missing the source or revision link`);
+    const [, revisionUrl, sha] = revision;
+    assert.equal(revisionUrl, `${source}/commit/${sha}`);
+    const report = await readFile(path.join(root, filename), 'utf8');
+    assert.ok(report.includes(`href="${revisionUrl}"><code>${sha.slice(0, 7)}</code>`));
+    const related = report.match(/<nav class="sample-related" aria-labelledby="other-models-heading">([\s\S]*?)<\/nav>/);
+    assert.ok(related && related.index > report.indexOf('</article>'), `${route} should show related models outside the report`);
+    assert.match(related[1], /id="other-models-heading">Other models in the collection<\/h2>/);
+    assert.ok(sampleRoutes.some((sample) => sample !== route && related[1].includes(`href="${sample}"`)));
   }
 });
 
