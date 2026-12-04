@@ -75,7 +75,7 @@ app.innerHTML = `
       </div>
       <div class="upload-hint">
         <span>Files stay on your device.</span>
-        ${isComparePage ? '<a href="/docs#file-formats">Supported formats</a>' : ''}
+        ${isComparePage ? '<a href="/docs/file-formats">Supported formats</a>' : ''}
       </div>
         <div class="hash-status hidden mono" id="dropzone-hash">
           <span class="hash-label">SHA-256:</span>

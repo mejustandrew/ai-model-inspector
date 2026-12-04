@@ -22,6 +22,7 @@ const pages = [
   ...formatPages,
   ['/llm-memory-estimator', 'llm-memory-estimator.html'],
   ['/docs', 'public/docs/index.html'],
+  ['/docs/file-formats', 'public/docs/file-formats.html'],
   ['/docs/gguf', 'public/docs/gguf.html'],
   ['/docs/gguf-metadata', 'public/docs/gguf-metadata.html'],
   ['/docs/gguf-quantization', 'public/docs/gguf-quantization.html'],
@@ -201,14 +202,14 @@ test('obsolete Hugging Face downloader route is not linked', async () => {
 });
 
 test('the homepage links to the supported formats section, which lists all format guides', async () => {
-  const [home, script, docs] = await Promise.all(['index.html', 'src/main.js', 'public/docs/index.html']
+  const [home, script, docs] = await Promise.all(['index.html', 'src/main.js', 'public/docs/file-formats.html']
     .map((filename) => readFile(path.join(root, filename), 'utf8')));
   assert.ok(script.includes('id="upload-panel"'));
   for (const [label, content] of [['homepage', home], ['inspector', script]]) {
-    assert.match(content, /href="\/docs#file-formats">Supported formats<\/a>/, `${label} is missing the formats link`);
+    assert.match(content, /href="\/docs\/file-formats">Supported formats<\/a>/, `${label} is missing the formats link`);
     assert.doesNotMatch(content, /feature-grid|Waiting for model files/);
   }
-  assert.ok(docs.includes('id="file-formats"'));
+  assert.ok(docs.includes('<h1>File formats</h1>'));
   for (const [route] of formatPages) {
     assert.ok(docs.includes(`href="${route}"`), `docs is missing ${route}`);
   }
