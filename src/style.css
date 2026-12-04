@@ -312,6 +312,37 @@ body {
 .docs-link-grid a:hover, .docs-link-grid a:focus-visible { border-color: var(--accent); }
 .docs-link-grid span { color: var(--muted); font-size: 0.9rem; line-height: 1.4; }
 
+.featured-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  width: min(900px, calc(100% - 2rem));
+  margin: auto auto 0;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--panel-border);
+  border-radius: 12px;
+  background: var(--panel);
+  font-size: 0.875rem;
+}
+
+.featured-content h2 {
+  margin: 0;
+  font-size: inherit;
+}
+
+.featured-content a {
+  color: var(--accent-strong);
+  text-underline-offset: 0.18em;
+}
+
+.featured-content + .site-footer {
+  margin-top: 1rem;
+}
+
 .site-footer {
   position: relative;
   z-index: 1;

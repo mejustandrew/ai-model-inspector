@@ -52,8 +52,12 @@ test('homepage omits the promotional introduction and keeps an accessible headin
   const script = await readFile(path.join(root, 'src/main.js'), 'utf8');
   for (const content of [html, script]) {
     assert.ok(content.includes('<h1 class="visually-hidden">AI Model Inspector</h1>'));
-    assert.doesNotMatch(content, /Local model file analysis|Inspect AI model files in your browser|Runpod|hero-description/);
+    assert.doesNotMatch(content, /Local model file analysis|Inspect AI model files in your browser|hero-description/);
   }
+  assert.doesNotMatch(html.match(/<main\b[\s\S]*?<\/main>/)?.[0] ?? '', /Runpod/);
+  assert.doesNotMatch(script, /Runpod/);
+  const featured = html.match(/<aside class="featured-content"[^>]*>([\s\S]*?)<\/aside>\s*<footer class="site-footer">/);
+  assert.match(featured?.[1] ?? '', /href="https:\/\/runpod\.io\?ref=160aj2j9" rel="sponsored noopener" target="_blank"/);
 });
 
 test('inspection links to the comparison tool and keeps the model catalog off the homepage', async () => {
