@@ -33,6 +33,10 @@
 html { background: var(--bg); }
 body {
   margin: 0;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
   max-width: 100%;
   overflow-x: hidden;
   color: var(--ink);
@@ -98,8 +102,9 @@ table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: .875r
 th, td { padding: .65rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
 th { color: var(--accent); }
 .breadcrumbs { margin: 0 0 1.2rem; color: var(--muted); font-size: .9rem; }
-.site-footer { padding: 1.5rem 0 3rem; border-top: 1px solid var(--border); color: var(--muted); font-size: .875rem; }
-.site-footer p { margin: .8rem 0 0; }
+.site-footer { margin-block-start: auto; padding: 1.5rem 0 3rem; border-top: 1px solid var(--border); color: var(--muted); font-size: .875rem; text-align: center; }
+.site-footer nav { justify-content: center; }
+.site-footer p { margin: .8rem auto 0; }
 .estimator-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 1rem; }
 #memory-form fieldset { min-width: 0; margin: 1.5rem 0; padding: 1rem; border: 1px solid var(--border); border-radius: 14px; }
 #memory-form legend { color: var(--accent); padding: 0 .4rem; }
