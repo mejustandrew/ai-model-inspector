@@ -47,11 +47,11 @@ function readSchema(html) {
   return JSON.parse(json);
 }
 
-test('homepage uses its static introduction in the interactive inspector', async () => {
+test('homepage uses its static heading and samples link in the drop area', async () => {
   const html = await readFile(path.join(root, 'index.html'), 'utf8');
   const script = await readFile(path.join(root, 'src/main.js'), 'utf8');
-  assert.match(html, /<section class="inspect-intro">[\s\S]*?<h1>Inside your model\.<\/h1>/);
-  assert.ok(script.includes("app.querySelector('.inspect-intro')?.outerHTML"));
+  assert.match(html, /<div class="dropzone-empty">\s*<h1 class="dropzone-title">Inspect a model<\/h1>\s*<p>[^<]+<a href="\/samples">explore sample reports<\/a>/);
+  assert.ok(script.includes("app.querySelector('.dropzone-empty')?.outerHTML"));
   assert.doesNotMatch(html.match(/<main\b[\s\S]*?<\/main>/)?.[0] ?? '', /Runpod/);
   assert.doesNotMatch(script, /Runpod/);
   const featured = html.match(/<aside class="featured-content"[^>]*>([\s\S]*?)<\/aside>\s*<footer class="site-footer">/);

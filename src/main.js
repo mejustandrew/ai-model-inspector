@@ -17,17 +17,18 @@ const isComparePage = app.dataset.page === 'compare';
 function modelSlotMarkup(prefix, label) {
   return `<div class="upload-slot">
     <div class="dropzone" id="${prefix}dropzone">
-      <div class="dropzone-empty">
-        <strong class="dropzone-title">${label || 'Inspect a model'}</strong>
+      ${label ? `<div class="dropzone-empty">
+        <strong class="dropzone-title">${label}</strong>
         <p>Drop model files or a folder.</p>
-      </div>
+      </div>` : app.querySelector('.dropzone-empty')?.outerHTML || ''}
       <div class="model-selection hidden">
         ${label ? `<span class="model-slot-label">${label}</span>` : ''}
         <strong class="model-selection-name mono"></strong>
         <span class="model-selection-details"></span>
       </div>
       <div class="model-actions">
-        <button type="button" class="choose-model">Choose model</button>
+        <button type="button" class="choose-files">Choose files</button>
+        <button type="button" class="secondary-button choose-folder">Choose folder</button>
         <button type="button" class="secondary-button remove-model hidden">Remove</button>
       </div>
     </div>
@@ -66,7 +67,7 @@ app.innerHTML = `
     ${isComparePage ? `<section class="hero">
       <h1>Compare AI models</h1>
       <p class="source-link">Compare two models of the same format.</p>
-    </section>` : app.querySelector('.inspect-intro')?.outerHTML || ''}
+    </section>` : ''}
     <section class="panel upload-panel" id="upload-panel">
       <div class="upload-dropzones${isComparePage ? ' has-compare-dropzone' : ''}">
         ${modelSlotMarkup('', isComparePage ? 'Model A' : '')}
@@ -84,17 +85,6 @@ app.innerHTML = `
           </button>
         </div>
     </section>
-    <dialog class="model-picker" id="model-picker" aria-labelledby="model-picker-title">
-      <form method="dialog">
-        <h2 id="model-picker-title">Choose model</h2>
-        <div class="model-actions">
-          <button type="button" id="pick-files">Choose files</button>
-          <button type="button" id="pick-folder" class="secondary-button">Choose folder</button>
-          <button class="secondary-button">Cancel</button>
-        </div>
-      </form>
-    </dialog>
-
     <div class="results-layout" id="results-layout">
       <section
         class="panel results-navigation hidden"
@@ -441,7 +431,8 @@ const uploadSlots = Array.from(document.querySelectorAll('.upload-slot'), (eleme
   dropzone: element.querySelector('.dropzone'),
   files: element.querySelector('input:not([webkitdirectory])'),
   folder: element.querySelector('input[webkitdirectory]'),
-  choose: element.querySelector('.choose-model'),
+  chooseFiles: element.querySelector('.choose-files'),
+  chooseFolder: element.querySelector('.choose-folder'),
   remove: element.querySelector('.remove-model'),
   selection: element.querySelector('.model-selection'),
   name: element.querySelector('.model-selection-name'),
@@ -449,10 +440,6 @@ const uploadSlots = Array.from(document.querySelectorAll('.upload-slot'), (eleme
   status: element.querySelector('.status'),
   choices: element.querySelector('.model-choices'),
 }));
-const modelPicker = document.querySelector('#model-picker');
-const modelPickerTitle = document.querySelector('#model-picker-title');
-const pickFiles = document.querySelector('#pick-files');
-const pickFolder = document.querySelector('#pick-folder');
 const uploadHint = document.querySelector('.upload-hint');
 const dropzoneHash = document.querySelector('#dropzone-hash');
 const dropzoneHashValue = document.querySelector('#dropzone-hash-value');
@@ -524,7 +511,6 @@ const reportPagerTemplate = document.querySelector('#report-pager-template');
 
 let latestResult = null;
 const modelSlots = [null, null];
-let pickerSlot = 0;
 const selectionTokens = [0, 0];
 const pendingSelections = new Set();
 let hashWorker = null;
@@ -1075,9 +1061,9 @@ function renderSlotSelections() {
     view.dropzone.classList.toggle('is-selected', Boolean(slot));
     view.selection.classList.toggle('hidden', !slot);
     view.remove.classList.toggle('hidden', !slot);
-    view.choose.textContent = slot ? 'Change files' : 'Choose model';
     const label = isComparePage ? ` for Model ${index === 0 ? 'A' : 'B'}` : '';
-    view.choose.setAttribute('aria-label', view.choose.textContent + label);
+    view.chooseFiles.setAttribute('aria-label', 'Choose files' + label);
+    view.chooseFolder.setAttribute('aria-label', 'Choose folder' + label);
     view.remove.setAttribute('aria-label', isComparePage ? `Remove Model ${index === 0 ? 'A' : 'B'}` : 'Remove model');
     if (!slot) return;
     const { result, group } = slot;
@@ -2236,7 +2222,7 @@ function removeUploadSlot(slotIndex) {
   modelSlots[slotIndex] = null;
   renderModelSlots();
   restoreHashState();
-  uploadSlots[slotIndex].choose.focus();
+  uploadSlots[slotIndex].chooseFiles.focus();
 }
 
 function assertComparable(leftFormat, rightFormat) {
@@ -2362,7 +2348,7 @@ async function handleFiles(readFiles, slotIndex, choice) {
     uploadSlots[slotIndex].choices.replaceChildren();
     renderModelSlots();
     setStatus(slotIndex);
-    if (!modelPicker.open) focusReport();
+    focusReport();
   } catch (error) {
     if (isCurrent()) {
       setStatus(slotIndex, toUserFacingError(error).message, true);
@@ -2382,33 +2368,10 @@ function handleFileInput(event, slotIndex) {
   if (files.length) handleFiles(() => files, slotIndex);
 }
 
-function openModelPicker(slotIndex) {
-  const view = uploadSlots[slotIndex];
-  if (typeof modelPicker.showModal !== 'function' || !('webkitdirectory' in view.folder)) {
-    view.files.click();
-    return;
-  }
-  pickerSlot = slotIndex;
-  modelPickerTitle.textContent = isComparePage ? `Choose Model ${slotIndex === 0 ? 'A' : 'B'}` : 'Choose model';
-  modelPicker.showModal();
-}
-
-for (const [button, input] of [[pickFiles, 'files'], [pickFolder, 'folder']]) {
-  button.addEventListener('click', () => {
-    modelPicker.close();
-    uploadSlots[pickerSlot][input].click();
-  });
-}
-
-modelPicker.addEventListener('click', (event) => {
-  if (event.target === modelPicker) modelPicker.close();
-});
-
 uploadSlots.forEach((view, slotIndex) => {
-  if (typeof modelPicker.showModal === 'function' && 'webkitdirectory' in view.folder) {
-    view.choose.setAttribute('aria-haspopup', 'dialog');
-  }
-  view.choose.addEventListener('click', () => openModelPicker(slotIndex));
+  view.chooseFolder.hidden = !('webkitdirectory' in view.folder);
+  view.chooseFiles.addEventListener('click', () => view.files.click());
+  view.chooseFolder.addEventListener('click', () => view.folder.click());
   view.remove.addEventListener('click', () => removeUploadSlot(slotIndex));
   for (const input of [view.files, view.folder]) {
     input.addEventListener('change', (event) => handleFileInput(event, slotIndex));
