@@ -47,13 +47,13 @@ function readSchema(html) {
   return JSON.parse(json);
 }
 
-test('homepage runtime preserves the static affiliate message', async () => {
+test('homepage omits the promotional introduction and keeps an accessible heading', async () => {
   const html = await readFile(path.join(root, 'index.html'), 'utf8');
   const script = await readFile(path.join(root, 'src/main.js'), 'utf8');
-  const message = html.match(/<p class="affiliate-message">[\s\S]*?<\/p>/)?.[0];
-  assert.ok(message, 'static homepage needs the affiliate message');
-  const template = script.slice(script.indexOf('app.innerHTML = `'), script.indexOf('`;'));
-  assert.ok(template.includes(message), 'homepage render must preserve the affiliate message');
+  for (const content of [html, script]) {
+    assert.ok(content.includes('<h1 class="visually-hidden">AI Model Inspector</h1>'));
+    assert.doesNotMatch(content, /Local model file analysis|Inspect AI model files in your browser|Runpod|hero-description/);
+  }
 });
 
 test('inspection links to the comparison tool and keeps the model catalog off the homepage', async () => {
@@ -187,9 +187,6 @@ test('obsolete Hugging Face downloader route is not linked', async () => {
 test('all format guides are linked from the static homepage, runtime homepage, and docs', async () => {
   const [home, script, docs] = await Promise.all(['index.html', 'src/main.js', 'public/docs/index.html']
     .map((filename) => readFile(path.join(root, filename), 'utf8')));
-  const heading = home.match(/<h1>[^<]+<\/h1>/)?.[0];
-  assert.ok(heading);
-  assert.ok(script.includes(heading), 'the two homepage headings should match');
   assert.ok(script.includes('id="upload-panel"'));
   assert.equal(home.includes('home-copy-grid'), false);
   for (const [route] of formatPages) {

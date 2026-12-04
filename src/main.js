@@ -39,22 +39,10 @@ app.innerHTML = `
     </button>
   </div>
   <main class="shell">
-    <section class="hero">
-      <p class="eyebrow">Local model file analysis</p>
-      ${isComparePage ? '<h1>Compare AI models</h1>' : '<h1>Inspect AI model files in your browser</h1>'}
-      ${isComparePage ? '<p class="source-link">Compare two models of the same format.</p>' : `
-      <p class="affiliate-message"><a href="https://runpod.io?ref=160aj2j9" rel="sponsored noopener" target="_blank">Run the model you want and more with Runpod. Get free credits to start using this link.</a></p>
-      <div id="hero-description">
-        <p class="source-link">
-          The project is
-          <a href="https://github.com/mejustandrew/ai-model-inspector" rel="noreferrer" target="_blank">
-            public on GitHub.
-          </a>
-        </p>
-      </div>`}
-    </section>
-
-
+    ${isComparePage ? `<section class="hero">
+      <h1>Compare AI models</h1>
+      <p class="source-link">Compare two models of the same format.</p>
+    </section>` : '<h1 class="visually-hidden">AI Model Inspector</h1>'}
     <section class="panel upload-panel" id="upload-panel">
       <div class="upload-dropzones${isComparePage ? ' has-compare-dropzone' : ''}">
         <div class="upload-slot">
@@ -450,8 +438,7 @@ app.innerHTML = `
         </p>
       </div>
     </div>
-    ${isComparePage ? '' : `<div class="home-support" id="home-support">
-        <section class="intro-copy" aria-label="About AI Model Inspector">
+    ${isComparePage ? '' : `<section class="intro-copy" aria-label="About AI Model Inspector">
           <p class="intro-note">
             Format guides for <a href="/gguf-viewer">GGUF</a>,
             <a href="/onnx-viewer">ONNX</a>,
@@ -485,8 +472,7 @@ app.innerHTML = `
           </p>
           <p class="intro-note">No account or installation required.</p>
           <p class="intro-note">AI Model Inspector is an open-source browser tool. Part of the <a href="https://pragmaones.com/" rel="noopener" target="_blank">Pragmaones suite</a>.</p>
-        </section>
-    </div>`}
+        </section>`}
   </main>
 <footer class="site-footer">
     <nav aria-label="Footer navigation"><a href="/gguf-viewer">GGUF viewer</a><a href="/onnx-viewer">ONNX viewer</a><a href="/llm-memory-estimator">Memory Estimator</a><a href="/docs">Documentation</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="https://github.com/mejustandrew/ai-model-inspector" rel="noopener" target="_blank">GitHub</a></nav>
@@ -908,18 +894,7 @@ function requestResultsNavigationSync() {
   }
 }
 
-function setReportFocus(active) {
-  if (isComparePage) return;
-  const description = document.querySelector('#hero-description');
-  if (active) {
-    document.querySelector('#home-support').prepend(description);
-  } else {
-    document.querySelector('.hero').append(description);
-  }
-}
-
 function renderResultsNavigation(summaryText) {
-  setReportFocus(true);
   const navigationItems = [
     { panel: uploadPanel, label: 'Files' },
     { panel: summaryPanel, label: 'Overview' },
@@ -2164,7 +2139,6 @@ function renderComparison(left, right) {
 }
 
 function resetPanels() {
-  setReportFocus(false);
   expandAllPanels();
   setPanelCollapsed(dependencyTracePanel, true);
   setResultsNavigationOpen(false);
