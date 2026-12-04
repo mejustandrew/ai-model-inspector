@@ -1474,3 +1474,63 @@ button:hover {
     max-height: 32rem;
   }
 }
+
+/* Inspector landing page */
+.inspect-home .graph-background { opacity: .14; }
+.inspect-home .site-brand img { vertical-align: middle; margin-right: .55rem; }
+.inspect-home .site-header { padding-bottom: 1rem; border-bottom: 1px solid var(--panel-border); }
+.inspect-home .app-controls { position: absolute; }
+@media (min-width: 721px) and (max-width: 1140px) {
+  .inspect-home .site-header { padding-right: 7rem; }
+}
+.inspect-intro {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  width: min(900px, 100%);
+  margin: 0 auto;
+  padding: clamp(2rem, 5vw, 3.75rem);
+  border-radius: 20px;
+  color: #f3fcf7;
+  background: radial-gradient(ellipse at 94% 60%, #19574d, transparent 56%), #102c29;
+}
+.intro-copy { position: relative; z-index: 1; width: 64%; }
+.inspect-intro h1 {
+  margin: 0;
+  font: normal clamp(2.8rem, 5.8vw, 5rem)/1 Georgia, serif;
+  letter-spacing: -.055em;
+}
+.inspect-intro p { max-width: 38ch; margin: 1rem 0 1.35rem; line-height: 1.55; color: #c4d9d2; }
+.inspect-intro a { color: #b7f5cb; text-underline-offset: .25em; font-weight: 600; }
+.tensor-art { position: absolute; right: 9%; width: 18%; aspect-ratio: 1; }
+.tensor-art i {
+  position: absolute;
+  inset: 0;
+  transform: translateY(28%) rotate(-32deg) skewX(24deg) scaleY(.65);
+  background-color: #23594b;
+  background-image: linear-gradient(#90d2ae66 1px, transparent 1px), linear-gradient(90deg, #90d2ae66 1px, transparent 1px);
+  background-size: 12.5% 12.5%;
+  border: 1px solid #90d2ae;
+  box-shadow: -3px 4px #163d34;
+}
+.tensor-art i:nth-child(2) { top: -38%; bottom: 38%; }
+.tensor-art i:last-child { top: -76%; bottom: 76%; background-color: #37795f; }
+.tensor-art { translate: 0 35%; }
+.inspect-home .upload-panel { box-shadow: none; border-radius: 16px; }
+.inspect-home .dropzone:not(.is-selected) {
+  padding: 2rem 1rem;
+  border-width: 1px;
+  background: var(--summary-card-bg);
+}
+.inspect-home .dropzone.dragging { outline: 2px solid var(--accent); }
+.inspect-home .dropzone-title { font-size: 1.35rem; letter-spacing: -.03em; }
+.inspect-home .featured-content { border: 0; border-top: 1px solid var(--panel-border); border-radius: 0; padding-inline: 0; background: transparent; color: var(--muted); justify-content: flex-start; }
+.inspect-home:has(.dropzone.is-selected) .inspect-intro { display: none; }
+@media (max-width: 600px) {
+  .inspect-home .shell { width: calc(100% - 2rem); }
+  .inspect-intro { padding: 1.65rem; }
+  .intro-copy { width: 100%; }
+  .tensor-art { display: none; }
+}

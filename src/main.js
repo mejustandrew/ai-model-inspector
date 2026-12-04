@@ -66,7 +66,7 @@ app.innerHTML = `
     ${isComparePage ? `<section class="hero">
       <h1>Compare AI models</h1>
       <p class="source-link">Compare two models of the same format.</p>
-    </section>` : '<h1 class="visually-hidden">AI Model Inspector</h1>'}
+    </section>` : app.querySelector('.inspect-intro')?.outerHTML || ''}
     <section class="panel upload-panel" id="upload-panel">
       <div class="upload-dropzones${isComparePage ? ' has-compare-dropzone' : ''}">
         ${modelSlotMarkup('', isComparePage ? 'Model A' : '')}

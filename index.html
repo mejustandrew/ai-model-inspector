@@ -34,9 +34,9 @@
     <script type="application/ld+json">{"@context":"https://schema.org","@type":"SoftwareApplication","@id":"https://ai-model-inspector.com/#application","name":"AI Model Inspector","url":"https://ai-model-inspector.com/","applicationCategory":"DeveloperApplication","operatingSystem":"Any modern web browser","browserRequirements":"JavaScript enabled","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"description":"Inspect GGUF, ONNX, SafeTensors, MLX, NPY, NPZ, OpenVINO, TFLite, and Core ML locally. Compare reports and estimate inference RAM for GGUF or ONNX.","codeRepository":"https://github.com/mejustandrew/ai-model-inspector","featureList":["Local inspection of GGUF, ONNX, SafeTensors, MLX, NumPy NPY and NPZ, OpenVINO IR, TFLite and Core ML .mlmodel","Comparison of inspected fields for files of the same format","GGUF and ONNX inference RAM estimation","LLM memory estimation without a model file"]}</script>
     <script type="module" src="/src/main.js"></script>
   </head>
-  <body>
+  <body class="inspect-home">
     <header class="site-header">
-      <a class="site-brand" href="/">AI Model Inspector</a>
+      <a class="site-brand" href="/"><img src="/icon.svg" width="26" height="26" alt="" />AI Model Inspector</a>
       <nav class="site-nav" aria-label="Primary navigation">
         <a href="/" aria-current="page">Inspect</a>
         <a href="/compare">Compare</a>
@@ -45,13 +45,20 @@
     </header>
     <div id="app">
       <main class="shell">
-        <h1 class="visually-hidden">AI Model Inspector</h1>
+        <section class="inspect-intro">
+          <div class="intro-copy">
+            <h1>Inside your model.</h1>
+            <p>Explore model metadata, tensors, and graph structure directly in your browser.</p>
+            <a href="/samples">Explore sample reports <span aria-hidden="true">&rarr;</span></a>
+          </div>
+          <div class="tensor-art" aria-hidden="true"><i></i><i></i><i></i></div>
+        </section>
 
         <p><a href="/docs#file-formats">Supported formats</a></p>
       </main>
     </div>
     <aside class="featured-content" aria-labelledby="featured-content-title">
-      <h2 id="featured-content-title">Featured content</h2>
+      <h2 id="featured-content-title">Sponsored</h2>
       <a href="https://runpod.io?ref=160aj2j9" rel="sponsored noopener" target="_blank">Run models on Runpod</a>
     </aside>
     <footer class="site-footer">
