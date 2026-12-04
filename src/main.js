@@ -31,7 +31,6 @@ function modelSlotMarkup(prefix, label) {
         ${label ? '<button type="button" class="secondary-button choose-folder">Choose folder</button>' : ''}
         <button type="button" class="secondary-button remove-model hidden">Remove</button>
       </div>
-      ${label ? '' : app.querySelector('.sample-invitation')?.outerHTML || ''}
     </div>
     <input id="${prefix}file-input" type="file" multiple hidden />
     <input id="${prefix}folder-input" type="file" webkitdirectory multiple hidden />
@@ -68,7 +67,7 @@ app.innerHTML = `
     ${isComparePage ? `<section class="hero">
       <h1>Compare AI models</h1>
       <p class="source-link">Compare two models of the same format.</p>
-    </section>` : ''}
+    </section>` : app.querySelector('.home-description')?.outerHTML || ''}
     <section class="panel upload-panel" id="upload-panel">
       <div class="upload-dropzones${isComparePage ? ' has-compare-dropzone' : ''}">
         ${modelSlotMarkup('', isComparePage ? 'Model A' : '')}
@@ -76,7 +75,7 @@ app.innerHTML = `
       </div>
       <div class="upload-hint">
         <span>Files stay on your device.</span>
-        <a href="/docs#file-formats">Supported formats</a>
+        ${isComparePage ? '<a href="/docs#file-formats">Supported formats</a>' : ''}
       </div>
         <div class="hash-status hidden mono" id="dropzone-hash">
           <span class="hash-label">SHA-256:</span>

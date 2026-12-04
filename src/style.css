@@ -1475,9 +1475,16 @@ button:hover {
   .inspect-home .shell { width: calc(100% - 2rem); }
 }
 
-.inspect-home .sample-invitation { margin: .25rem 0 0; color: var(--muted); }
-.inspect-home .sample-invitation a { color: var(--accent-strong); }
 .inspect-home .dropzone.is-selected .sample-invitation { display: none; }
 .model-picker { width: min(26rem, calc(100% - 2rem)); padding: 1rem; border: 1px solid var(--panel-border); border-radius: 16px; background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
 .model-picker::backdrop { background: rgb(5 13 24 / 50%); }
 .model-picker h2 { margin: 0 0 .85rem; font-size: 1.125rem; }
+
+.home-description {
+  width: min(900px, 100%);
+  margin: 0 auto;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.home-description p { margin: 0 0 .45rem; }
+.home-description a { color: var(--accent-strong); text-underline-offset: .15em; }
