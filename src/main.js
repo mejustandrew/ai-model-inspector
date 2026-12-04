@@ -14,6 +14,30 @@ import {
 const app = document.querySelector('#app');
 const isComparePage = app.dataset.page === 'compare';
 
+function modelSlotMarkup(prefix, label) {
+  return `<div class="upload-slot">
+    <div class="dropzone" id="${prefix}dropzone">
+      <div class="dropzone-empty">
+        <strong class="dropzone-title">${label || 'Inspect a model'}</strong>
+        <p>Drop model files or a folder.</p>
+      </div>
+      <div class="model-selection hidden">
+        ${label ? `<span class="model-slot-label">${label}</span>` : ''}
+        <strong class="model-selection-name mono"></strong>
+        <span class="model-selection-details"></span>
+      </div>
+      <div class="model-actions">
+        <button type="button" class="choose-model">Choose model</button>
+        <button type="button" class="secondary-button remove-model hidden">Remove</button>
+      </div>
+    </div>
+    <input id="${prefix}file-input" type="file" multiple hidden />
+    <input id="${prefix}folder-input" type="file" webkitdirectory multiple hidden />
+    <div class="status" role="status"></div>
+    <div class="model-choices"></div>
+  </div>`;
+}
+
 app.innerHTML = `
   <canvas class="graph-background" id="graph-background" aria-hidden="true"></canvas>
   <div class="app-controls">
@@ -45,45 +69,13 @@ app.innerHTML = `
     </section>` : '<h1 class="visually-hidden">AI Model Inspector</h1>'}
     <section class="panel upload-panel" id="upload-panel">
       <div class="upload-dropzones${isComparePage ? ' has-compare-dropzone' : ''}">
-        <div class="upload-slot">
-        <label class="dropzone" for="file-input" id="dropzone">
-          <input id="file-input" type="file" aria-label="${isComparePage ? 'Choose Model A files' : 'Choose model files'}" multiple />
-          <button class="dropzone-remove hidden" id="dropzone-remove" type="button" aria-label="Remove first model">
-            X
-          </button>
-          <span class="dropzone-title">${isComparePage ? 'Model A' : 'Drop model files here'}</span>
-          <span class="dropzone-guidance">Drop one model and its companion files or a model folder.</span>
-          <span class="dropzone-button" aria-hidden="true">Choose files</span>
-          <div class="dropzone-selection hidden" id="dropzone-selection">
-            <span class="dropzone-file mono" id="dropzone-file"></span>
-          </div>
-          <span class="dropzone-copy">The files never leave your device.</span>
-        </label>
-        <button class="folder-button hidden" id="choose-folder" type="button">Choose folder${isComparePage ? ' for Model A' : ''}</button>
-        <input id="folder-input" type="file" webkitdirectory multiple hidden />
-        <div id="selection-choices"></div>
-        </div>
-        ${isComparePage ? `<div class="upload-slot">
-        <label class="dropzone compare-dropzone" for="compare-file-input" id="compare-dropzone">
-          <input id="compare-file-input" type="file" aria-label="Choose Model B files" multiple />
-          <button class="dropzone-remove hidden" id="compare-dropzone-remove" type="button" aria-label="Remove second model">
-            X
-          </button>
-          <span class="dropzone-title">Model B</span>
-          <span class="dropzone-guidance">Drop one model and its companion files or a model folder.</span>
-          <span class="dropzone-button" aria-hidden="true">Choose files</span>
-          <div class="dropzone-selection hidden" id="compare-dropzone-selection">
-            <span class="dropzone-file mono" id="compare-dropzone-file"></span>
-          </div>
-          <span class="dropzone-copy">Choose another model of the same format and any companion files.</span>
-        </label>
-        <button class="folder-button hidden" id="compare-choose-folder" type="button">Choose folder for Model B</button>
-        <input id="compare-folder-input" type="file" webkitdirectory multiple hidden />
-        <div id="compare-selection-choices"></div>
-        </div>` : ''}
+        ${modelSlotMarkup('', isComparePage ? 'Model A' : '')}
+        ${isComparePage ? modelSlotMarkup('compare-', 'Model B') : ''}
       </div>
-      <div class="upload-feedback">
-        <div class="status" id="status" role="status">Waiting for model files.</div>
+      <div class="upload-hint">
+        <span>Files stay on your device.</span>
+        <a href="/docs#file-formats">Supported formats</a>
+      </div>
         <div class="hash-status hidden mono" id="dropzone-hash">
           <span class="hash-label">SHA-256:</span>
           <span class="hash-value" id="dropzone-hash-value"></span>
@@ -91,8 +83,17 @@ app.innerHTML = `
             Cancel
           </button>
         </div>
-      </div>
     </section>
+    <dialog class="model-picker" id="model-picker" aria-labelledby="model-picker-title">
+      <form method="dialog">
+        <h2 id="model-picker-title">Choose model</h2>
+        <div class="model-actions">
+          <button type="button" id="pick-files">Choose files</button>
+          <button type="button" id="pick-folder" class="secondary-button">Choose folder</button>
+          <button class="secondary-button">Cancel</button>
+        </div>
+      </form>
+    </dialog>
 
     <div class="results-layout" id="results-layout">
       <section
@@ -106,12 +107,7 @@ app.innerHTML = `
           type="button"
           aria-expanded="false"
           aria-controls="results-navigation-menu"
-          aria-label="Open page navigation"
-        >
-          <span aria-hidden="true"></span>
-          <span aria-hidden="true"></span>
-          <span aria-hidden="true"></span>
-        </button>
+        >Sections</button>
         <div class="results-navigation-menu" id="results-navigation-menu">
         <div class="results-navigation-copy">
           <h2 id="results-navigation-title">On this page</h2>
@@ -144,14 +140,14 @@ app.innerHTML = `
         </div>
       </div>
       <div class="panel-body">
+        <div id="report-warnings" class="summary-list hidden">
+          <h3>Inspection warnings</h3>
+          <ul id="report-warning-list"></ul>
+        </div>
         <div class="summary-grid" id="summary-grid"></div>
         <div id="report-inputs" class="summary-list hidden">
           <h3>Selected model files</h3>
           <ul id="report-input-paths"></ul>
-        </div>
-        <div id="report-warnings" class="summary-list hidden">
-          <h3>Inspection warnings</h3>
-          <ul id="report-warning-list"></ul>
         </div>
       </div>
         </section>
@@ -237,11 +233,11 @@ app.innerHTML = `
         </div>
       </div>
       <div class="panel-body">
-        <div class="summary-grid" id="compare-summary-grid"></div>
         <div id="compare-warnings" class="summary-list hidden">
           <h3>Inspection warnings</h3>
           <ul id="compare-warning-list"></ul>
         </div>
+        <div class="summary-grid" id="compare-summary-grid"></div>
         <div class="metadata-table-wrap report-table-scroll" tabindex="0" role="region" aria-label="Comparison entries">
           <table class="metadata-table compare-table">
             <thead>
@@ -433,75 +429,37 @@ app.innerHTML = `
       </div>
     </section>
 
-        <p class="app-disclaimer">
-          Work in progress. Results may contain mistakes.
-        </p>
       </div>
     </div>
-    ${isComparePage ? '' : `<section class="intro-copy" aria-label="About AI Model Inspector">
-          <p class="intro-note">
-            Format guides for <a href="/gguf-viewer">GGUF</a>,
-            <a href="/onnx-viewer">ONNX</a>,
-            <a href="/safetensors-viewer">SafeTensors</a>,
-            <a href="/mlx-viewer">MLX</a>,
-            <a href="/numpy-viewer">NumPy (NPY and NPZ)</a>,
-            <a href="/openvino-viewer">OpenVINO IR</a>,
-            <a href="/tflite-viewer">TFLite / LiteRT</a>, and
-            <a href="/coreml-viewer">Core ML (.mlmodel)</a>.
-          </p>
-          <div class="feature-grid">
-            <article class="feature-card">
-              <h2>Inspect locally</h2>
-              <p>Read available metadata, tensor descriptors, and graph declarations without uploading your files.</p>
-            </article>
-            <article class="feature-card">
-              <h2>Plan inference</h2>
-              <p>Estimate inference RAM for GGUF and ONNX. Explore file size and RAM for alternative GGUF quantizations.</p>
-            </article>
-            <article class="feature-card">
-              <h2><a href="/compare">Compare models</a></h2>
-              <p>Compare inspected fields across two models of the same format to find shared and changed entries.</p>
-            </article>
-          </div>
-          <p class="intro-note">
-            Download parsed reports as JSON. Calculate a SHA-256 fingerprint for a GGUF or ONNX file.
-            Everything runs in a recent browser. Found an issue?
-            <a href="https://github.com/mejustandrew/ai-model-inspector/issues" rel="noreferrer" target="_blank">
-              Report it on GitHub.
-            </a>
-          </p>
-          <p class="intro-note">No account or installation required.</p>
-          <p class="intro-note">AI Model Inspector is an open-source browser tool. Part of the <a href="https://pragmaones.com/" rel="noopener" target="_blank">Pragmaones suite</a>.</p>
-        </section>`}
   </main>
 <footer class="site-footer">
-    <nav aria-label="Footer navigation"><a href="/gguf-viewer">GGUF viewer</a><a href="/onnx-viewer">ONNX viewer</a><a href="/llm-memory-estimator">Memory Estimator</a><a href="/docs">Documentation</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="https://github.com/mejustandrew/ai-model-inspector" rel="noopener" target="_blank">GitHub</a></nav>
+    <nav aria-label="Footer navigation"><a href="/llm-memory-estimator">Memory Estimator</a><a href="/privacy">Privacy</a></nav>
   </footer>
 `;
 
 const graphBackground = document.querySelector('#graph-background');
 const themeToggle = document.querySelector('#theme-toggle');
 const motionToggle = document.querySelector('#motion-toggle');
-const fileInput = document.querySelector('#file-input');
-const compareFileInput = document.querySelector('#compare-file-input');
-const chooseFolderButton = document.querySelector('#choose-folder');
-const folderInput = document.querySelector('#folder-input');
-const dropzone = document.querySelector('#dropzone');
-const compareDropzone = document.querySelector('#compare-dropzone');
-const dropzoneSelection = document.querySelector('#dropzone-selection');
-const dropzoneFile = document.querySelector('#dropzone-file');
-const compareDropzoneSelection = document.querySelector('#compare-dropzone-selection');
-const compareDropzoneFile = document.querySelector('#compare-dropzone-file');
-const dropzoneRemoveButton = document.querySelector('#dropzone-remove');
-const compareDropzoneRemoveButton = document.querySelector('#compare-dropzone-remove');
-const selectionChoices = [
-  document.querySelector('#selection-choices'),
-  document.querySelector('#compare-selection-choices'),
-];
+const uploadSlots = Array.from(document.querySelectorAll('.upload-slot'), (element) => ({
+  dropzone: element.querySelector('.dropzone'),
+  files: element.querySelector('input:not([webkitdirectory])'),
+  folder: element.querySelector('input[webkitdirectory]'),
+  choose: element.querySelector('.choose-model'),
+  remove: element.querySelector('.remove-model'),
+  selection: element.querySelector('.model-selection'),
+  name: element.querySelector('.model-selection-name'),
+  details: element.querySelector('.model-selection-details'),
+  status: element.querySelector('.status'),
+  choices: element.querySelector('.model-choices'),
+}));
+const modelPicker = document.querySelector('#model-picker');
+const modelPickerTitle = document.querySelector('#model-picker-title');
+const pickFiles = document.querySelector('#pick-files');
+const pickFolder = document.querySelector('#pick-folder');
+const uploadHint = document.querySelector('.upload-hint');
 const dropzoneHash = document.querySelector('#dropzone-hash');
 const dropzoneHashValue = document.querySelector('#dropzone-hash-value');
 const hashCancelButton = document.querySelector('#hash-cancel');
-const status = document.querySelector('#status');
 const uploadPanel = document.querySelector('#upload-panel');
 const resultsLayout = document.querySelector('#results-layout');
 const resultsNavigation = document.querySelector('#results-navigation');
@@ -569,6 +527,7 @@ const reportPagerTemplate = document.querySelector('#report-pager-template');
 
 let latestResult = null;
 const modelSlots = [null, null];
+let pickerSlot = 0;
 const selectionTokens = [0, 0];
 const pendingSelections = new Set();
 let hashWorker = null;
@@ -854,10 +813,6 @@ function setPanelCollapsed(panel, collapsed) {
 function setResultsNavigationOpen(open) {
   resultsNavigation.dataset.open = open ? 'true' : 'false';
   resultsNavigationToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-  resultsNavigationToggle.setAttribute(
-    'aria-label',
-    open ? 'Close page navigation' : 'Open page navigation'
-  );
 }
 
 function setCurrentResultsNavigationLink(panelId) {
@@ -1118,18 +1073,26 @@ function isLegacyFormat(format) {
 }
 
 function renderSlotSelections() {
-  const displays = [
-    [dropzoneFile, dropzoneSelection, dropzoneRemoveButton],
-    [compareDropzoneFile, compareDropzoneSelection, compareDropzoneRemoveButton],
-  ];
-  modelSlots.forEach((slot, index) => {
-    const [fileLabel, selection, remove] = displays[index];
-    if (!fileLabel) return;
-    const count = slot?.group.entries.length;
-    fileLabel.textContent = slot ? slot.group.primary.path + (count > 1 ? ` (${count} files)` : '') : '';
-    selection.classList.toggle('hidden', !slot);
-    remove.classList.toggle('hidden', !slot);
+  uploadSlots.forEach((view, index) => {
+    const slot = modelSlots[index];
+    view.dropzone.classList.toggle('is-selected', Boolean(slot));
+    view.selection.classList.toggle('hidden', !slot);
+    view.remove.classList.toggle('hidden', !slot);
+    view.choose.textContent = slot ? 'Change files' : 'Choose model';
+    const label = isComparePage ? ` for Model ${index === 0 ? 'A' : 'B'}` : '';
+    view.choose.setAttribute('aria-label', view.choose.textContent + label);
+    view.remove.setAttribute('aria-label', isComparePage ? `Remove Model ${index === 0 ? 'A' : 'B'}` : 'Remove model');
+    if (!slot) return;
+    const { result, group } = slot;
+    const count = group.entries.length;
+    view.name.textContent = group.primary.path;
+    view.details.textContent = [
+      FORMAT_NAMES[result.format],
+      `${count} ${count === 1 ? 'file' : 'files'}`,
+      result.status !== 'complete' ? INSPECTION_STATUSES[result.status] : null,
+    ].filter(Boolean).join(' · ');
   });
+  uploadHint.classList.toggle('hidden', uploadSlots.every((_, index) => modelSlots[index]));
 }
 
 function renderHashState(phase, text = '') {
@@ -1859,6 +1822,7 @@ function renderStructuredReports(tables) {
     toggle.addEventListener('click', () => setPanelCollapsed(panel, panel.dataset.collapsed !== 'true'));
     const scrollArea = panel.querySelector('.report-table-scroll');
     scrollArea.setAttribute('aria-label', `${title} table`);
+    if (id.endsWith('tensors')) scrollArea.querySelector('table').classList.add('tensor-table');
     const header = panel.querySelector('thead tr');
     for (const label of columns) {
       const cell = document.createElement('th');
@@ -2230,7 +2194,8 @@ function renderResult({ result, group }) {
   renderResultsNavigation(`${path} model report.`);
 }
 
-function setStatus(message, isError = false) {
+function setStatus(slotIndex, message = '', isError = false) {
+  const { status } = uploadSlots[slotIndex];
   status.textContent = message;
   status.dataset.state = isError ? 'error' : 'normal';
 }
@@ -2266,15 +2231,15 @@ function renderModelSlots() {
 }
 
 function removeUploadSlot(slotIndex) {
-  const removed = modelSlots[slotIndex];
   selectionTokens[slotIndex] += 1;
   pendingSelections.delete(slotIndex);
-  selectionChoices[slotIndex].replaceChildren();
+  uploadSlots[slotIndex].choices.replaceChildren();
+  setStatus(slotIndex);
   terminateHashWorker();
   modelSlots[slotIndex] = null;
   renderModelSlots();
   restoreHashState();
-  if (removed) reportSelectionStatus();
+  uploadSlots[slotIndex].choose.focus();
 }
 
 function assertComparable(leftFormat, rightFormat) {
@@ -2305,33 +2270,13 @@ async function inspectCandidate(candidate) {
   return { group: candidate.group, result };
 }
 
-function reportSelectionStatus() {
-  const [left, right] = modelSlots;
-  if (left && right) {
-    setStatus(`Compared ${left.group.primary.path} with ${right.group.primary.path}.`);
-    return;
-  }
-  const slot = left ?? right;
-  if (!slot) {
-    setStatus('Waiting for model files.');
-    return;
-  }
-  const { result, group } = slot;
-  const path = group.primary.path;
-  const compareHint = isComparePage ? ` Choose files for Model ${left ? 'B' : 'A'} to compare.` : '';
-  if (result.status === 'partial') {
-    setStatus(`Partial inspection of ${path}. See inspection warnings.${compareHint}`);
-  } else if (result.status === 'unsupported') {
-    setStatus(`Unsupported model structure in ${path}. See inspection warnings.${compareHint}`);
-  } else if (group.entries.length > 1) {
-    setStatus(`Inspected ${group.entries.length} files as one model.${compareHint}`);
-  } else if (result.format === 'gguf') {
-    setStatus(`Parsed ${result.header.metadataCount} metadata entries from ${path}.${compareHint}`);
-  } else if (result.format === 'onnx') {
-    setStatus(`Parsed ${result.header.nodeCount} graph nodes and ${result.header.metadataCount} metadata entries from ${path}.${compareHint}`);
-  } else {
-    setStatus(`Inspected ${path} as ${FORMAT_NAMES[result.format]}.${compareHint}`);
-  }
+function focusReport() {
+  const panel = isComparePage ? comparePanel : summaryPanel;
+  if (panel.classList.contains('hidden')) return;
+  const heading = panel.querySelector('h2');
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+  heading.scrollIntoView({ block: 'nearest' });
 }
 
 function showSelectionChoices(slotIndex, selectedFiles, candidates) {
@@ -2382,17 +2327,18 @@ function showSelectionChoices(slotIndex, selectedFiles, candidates) {
       : { candidate };
     handleFiles(() => selectedFiles, slotIndex, choice);
   });
-  selectionChoices[slotIndex].replaceChildren(form);
+  uploadSlots[slotIndex].choices.replaceChildren(form);
+  modelChoice.focus();
 }
 
 async function handleFiles(readFiles, slotIndex, choice) {
   const fileToken = ++selectionTokens[slotIndex];
   const isCurrent = () => fileToken === selectionTokens[slotIndex];
   pendingSelections.add(slotIndex);
-  if (!choice) selectionChoices[slotIndex].replaceChildren();
+  if (!choice) uploadSlots[slotIndex].choices.replaceChildren();
   terminateHashWorker();
   renderHashState();
-  setStatus('Checking selected files…');
+  setStatus(slotIndex, 'Checking selected files…');
 
   try {
     const selectedFiles = await readFiles(isCurrent);
@@ -2401,27 +2347,28 @@ async function handleFiles(readFiles, slotIndex, choice) {
     const candidates = choice?.candidate ? [choice.candidate]
       : await resolveModelSelection(selectedFiles, { isCurrent, ggufPair: choice?.ggufPair });
     if (!isCurrent()) return;
-    if (!candidates.length) throw new Error('No supported model file was found in this selection.');
+    if (!candidates.length) throw new Error('No supported model file found. Try a model file or its enclosing folder.');
 
     if (candidates.length > 1) {
       showSelectionChoices(slotIndex, selectedFiles, candidates);
-      setStatus('Multiple models or unpaired components found. Choose what to inspect.');
+      setStatus(slotIndex, 'Multiple models or unpaired components found. Choose what to inspect.');
       return;
     }
 
     const [candidate] = candidates;
-    setStatus(`Reading ${candidate.group.primary.path}…`);
+    setStatus(slotIndex, `Reading ${candidate.group.primary.path}…`);
     const slot = await inspectCandidate(candidate);
     if (!isCurrent()) return;
     const other = modelSlots[1 - slotIndex];
     if (other) assertComparableReports(slot, other);
     modelSlots[slotIndex] = slot;
-    selectionChoices[slotIndex].replaceChildren();
+    uploadSlots[slotIndex].choices.replaceChildren();
     renderModelSlots();
-    reportSelectionStatus();
+    setStatus(slotIndex);
+    if (!modelPicker.open) focusReport();
   } catch (error) {
     if (isCurrent()) {
-      setStatus(toUserFacingError(error).message, true);
+      setStatus(slotIndex, toUserFacingError(error).message, true);
     }
   } finally {
     if (isCurrent()) {
@@ -2438,34 +2385,51 @@ function handleFileInput(event, slotIndex) {
   if (files.length) handleFiles(() => files, slotIndex);
 }
 
-fileInput.addEventListener('change', (event) => {
-  handleFileInput(event, 0);
-});
-
-compareFileInput?.addEventListener('change', (event) => {
-  handleFileInput(event, 1);
-});
-
-for (const [slotIndex, button, input] of [
-  [0, chooseFolderButton, folderInput],
-  [1, document.querySelector('#compare-choose-folder'), document.querySelector('#compare-folder-input')],
-]) {
-  if (!input || !('webkitdirectory' in input)) continue;
-  button.classList.remove('hidden');
-  button.addEventListener('click', () => input.click());
-  input.addEventListener('change', (event) => handleFileInput(event, slotIndex));
+function openModelPicker(slotIndex) {
+  const view = uploadSlots[slotIndex];
+  if (typeof modelPicker.showModal !== 'function' || !('webkitdirectory' in view.folder)) {
+    view.files.click();
+    return;
+  }
+  pickerSlot = slotIndex;
+  modelPickerTitle.textContent = isComparePage ? `Choose Model ${slotIndex === 0 ? 'A' : 'B'}` : 'Choose model';
+  modelPicker.showModal();
 }
 
-dropzoneRemoveButton.addEventListener('click', (event) => {
-  event.preventDefault();
-  event.stopPropagation();
-  removeUploadSlot(0);
+for (const [button, input] of [[pickFiles, 'files'], [pickFolder, 'folder']]) {
+  button.addEventListener('click', () => {
+    modelPicker.close();
+    uploadSlots[pickerSlot][input].click();
+  });
+}
+
+modelPicker.addEventListener('click', (event) => {
+  if (event.target === modelPicker) modelPicker.close();
 });
 
-compareDropzoneRemoveButton?.addEventListener('click', (event) => {
-  event.preventDefault();
-  event.stopPropagation();
-  removeUploadSlot(1);
+uploadSlots.forEach((view, slotIndex) => {
+  if (typeof modelPicker.showModal === 'function' && 'webkitdirectory' in view.folder) {
+    view.choose.setAttribute('aria-haspopup', 'dialog');
+  }
+  view.choose.addEventListener('click', () => openModelPicker(slotIndex));
+  view.remove.addEventListener('click', () => removeUploadSlot(slotIndex));
+  for (const input of [view.files, view.folder]) {
+    input.addEventListener('change', (event) => handleFileInput(event, slotIndex));
+  }
+  for (const eventName of ['dragenter', 'dragover']) {
+    view.dropzone.addEventListener(eventName, (event) => {
+      event.preventDefault();
+      view.dropzone.classList.add('dragging');
+    });
+  }
+  view.dropzone.addEventListener('dragleave', (event) => {
+    if (!view.dropzone.contains(event.relatedTarget)) view.dropzone.classList.remove('dragging');
+  });
+  view.dropzone.addEventListener('drop', (event) => {
+    event.preventDefault();
+    view.dropzone.classList.remove('dragging');
+    handleFiles((isCurrent) => readDroppedFiles(event.dataTransfer, isCurrent), slotIndex);
+  });
 });
 
 metadataFilter.addEventListener('input', () => {
@@ -2560,32 +2524,6 @@ downloadJsonButton.addEventListener('click', () => {
   URL.revokeObjectURL(url);
 });
 
-['dragenter', 'dragover'].forEach((eventName) => {
-  [dropzone, compareDropzone].filter(Boolean).forEach((zone) => {
-    zone.addEventListener(eventName, (event) => {
-      event.preventDefault();
-      zone.classList.add('dragging');
-    });
-  });
-});
-
-['dragleave', 'drop'].forEach((eventName) => {
-  [dropzone, compareDropzone].filter(Boolean).forEach((zone) => {
-    zone.addEventListener(eventName, (event) => {
-      event.preventDefault();
-      zone.classList.remove('dragging');
-    });
-  });
-});
-
-dropzone.addEventListener('drop', (event) => {
-  handleFiles((isCurrent) => readDroppedFiles(event.dataTransfer, isCurrent), 0);
-});
-
-compareDropzone?.addEventListener('drop', (event) => {
-  handleFiles((isCurrent) => readDroppedFiles(event.dataTransfer, isCurrent), 1);
-});
-
 collapsiblePanels.forEach((panel) => {
   const toggleButton = panel.querySelector('[data-panel-toggle]');
   if (!toggleButton) {
@@ -2624,6 +2562,7 @@ window.addEventListener('resize', requestResultsNavigationSync);
 
 const graphBackgroundController = setupDynamicGraphBackground(graphBackground);
 setupThemeToggle(themeToggle);
+renderSlotSelections();
 
 if (motionToggle && graphBackgroundController) {
   motionToggle.addEventListener('click', () => {

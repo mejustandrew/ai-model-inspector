@@ -61,7 +61,7 @@ test('inspection links to the comparison tool and keeps the model catalog off th
     .map((filename) => readFile(path.join(root, filename), 'utf8')));
   assert.match(compare, /id="app" data-page="compare"/);
   assert.match(compare, /<script type="module" src="\/src\/main\.js"><\/script>/);
-  assert.ok(home.includes('href="/compare"') && script.includes('href="/compare"'));
+  assert.ok(home.includes('href="/compare"'));
   assert.doesNotMatch(home + script, /href="\/samples\//);
 });
 
@@ -184,15 +184,17 @@ test('obsolete Hugging Face downloader route is not linked', async () => {
   }
 });
 
-test('all format guides are linked from the static homepage, runtime homepage, and docs', async () => {
+test('the homepage links to the supported formats section, which lists all format guides', async () => {
   const [home, script, docs] = await Promise.all(['index.html', 'src/main.js', 'public/docs/index.html']
     .map((filename) => readFile(path.join(root, filename), 'utf8')));
   assert.ok(script.includes('id="upload-panel"'));
-  assert.equal(home.includes('home-copy-grid'), false);
+  for (const [label, content] of [['homepage', home], ['inspector', script]]) {
+    assert.match(content, /href="\/docs#file-formats">Supported formats<\/a>/, `${label} is missing the formats link`);
+    assert.doesNotMatch(content, /feature-grid|Waiting for model files/);
+  }
+  assert.ok(docs.includes('id="file-formats"'));
   for (const [route] of formatPages) {
-    for (const [label, content] of [['homepage', home], ['inspector', script], ['docs', docs]]) {
-      assert.ok(content.includes(`href="${route}"`), `${label} is missing ${route}`);
-    }
+    assert.ok(docs.includes(`href="${route}"`), `docs is missing ${route}`);
   }
 });
 
