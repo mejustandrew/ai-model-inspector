@@ -133,3 +133,7 @@ th { color: var(--accent); }
 
 .site-footer .affiliate-message { font-size: .94rem; line-height: 1.6; }
 .site-footer .affiliate-message a { color: var(--ink); text-decoration: underline; text-underline-offset: .18em; }
+
+.article-nav a[aria-current="page"] { color: var(--ink); font-weight: 700; }
+.article-nav .docs-sections { margin: .15rem 0 .4rem .3rem; padding-left: .8rem; border-left: 1px solid var(--border); }
+.article-nav .docs-sections a { font-size: .85rem; }
