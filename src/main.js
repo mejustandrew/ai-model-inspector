@@ -21,9 +21,9 @@ app.innerHTML = `
       class="theme-toggle"
       id="theme-toggle"
       type="button"
-      aria-pressed="false"
-      aria-label="Switch to light theme"
-      title="Switch to light theme"
+      aria-pressed="true"
+      aria-label="Switch to dark theme"
+      title="Switch to dark theme"
     >
       <span class="theme-toggle-icon" aria-hidden="true">&#9681;</span>
     </button>
@@ -641,20 +641,9 @@ function updateThemeToggle(button, theme) {
 }
 
 function setupThemeToggle(button) {
-  const systemLightQuery = window.matchMedia('(prefers-color-scheme: light)');
-  const savedTheme = window.localStorage.getItem(THEME_STORAGE_KEY);
-  let activeTheme = savedTheme || (systemLightQuery.matches ? 'light' : 'dark');
-
+  let activeTheme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
   applyTheme(activeTheme, graphBackgroundController);
   updateThemeToggle(button, activeTheme);
-
-  if (!savedTheme) {
-    systemLightQuery.addEventListener('change', (event) => {
-      activeTheme = event.matches ? 'light' : 'dark';
-      applyTheme(activeTheme, graphBackgroundController);
-      updateThemeToggle(button, activeTheme);
-    });
-  }
 
   if (!button) {
     return;
@@ -662,9 +651,13 @@ function setupThemeToggle(button) {
 
   button.addEventListener('click', () => {
     activeTheme = activeTheme === 'light' ? 'dark' : 'light';
-    window.localStorage.setItem(THEME_STORAGE_KEY, activeTheme);
     applyTheme(activeTheme, graphBackgroundController);
     updateThemeToggle(button, activeTheme);
+    try {
+      window.localStorage.setItem(THEME_STORAGE_KEY, activeTheme);
+    } catch {
+      // The selected theme still applies to the current page.
+    }
   });
 }
 

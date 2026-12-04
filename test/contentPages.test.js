@@ -111,6 +111,7 @@ test('every public page has unique crawlable metadata and one h1', async () => {
 
     assert.ok(title, `${route} needs a title`);
     assert.ok(canonical, `${route} needs a canonical URL`);
+    assert.equal(count(html, /<script src="\/theme\.js"><\/script>/g), 1, `${route} needs the shared theme initializer`);
     assert.equal(canonical, `https://ai-model-inspector.com${route}`);
     assert.doesNotMatch(html, /noindex|nofollow/i);
     assert.match(html, /<meta\s+name="description"\s+content="[^"]+"/i, `${route} needs a description`);
@@ -203,7 +204,7 @@ test('homepage and format guide metadata agree with their social tags and schema
       assert.equal(schema['@type'], 'WebPage');
       assert.equal(schema.name, title);
       assert.equal(schema.about['@id'], 'https://ai-model-inspector.com/#application');
-      assert.doesNotMatch(html, /<script[^>]+src=/i, `${route} should be a script-free guide`);
+      assert.doesNotMatch(html.replace('<script src="/theme.js"></script>', ''), /<script[^>]+src=/i, `${route} should only load the theme initializer`);
     } else {
       assert.equal(schema['@id'], 'https://ai-model-inspector.com/#application');
     }
