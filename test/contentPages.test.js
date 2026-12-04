@@ -31,6 +31,7 @@ const pages = [
   ['/docs/compare-models', 'public/docs/compare-models.html'],
   ['/about', 'public/about.html'],
   ['/privacy', 'public/privacy.html'],
+  ['/samples', 'public/samples/index.html'],
   ['/samples/nvidia-nemotron-3-5-bolt-e4b-4gb', 'public/samples/nvidia-nemotron-3-5-bolt-e4b-4gb.html'],
   ['/samples/qwen3-8-27b', 'public/samples/qwen3-8-27b.html'],
 ];
@@ -55,36 +56,38 @@ test('homepage runtime preserves the static affiliate message', async () => {
   assert.ok(template.includes(message), 'homepage render must preserve the affiliate message');
 });
 
-test('inspection links to the separate comparison tool and public model samples', async () => {
+test('inspection links to the comparison tool and keeps the model catalog off the homepage', async () => {
   const [home, compare, script] = await Promise.all(['index.html', 'compare.html', 'src/main.js']
     .map((filename) => readFile(path.join(root, filename), 'utf8')));
   assert.match(compare, /id="app" data-page="compare"/);
   assert.match(compare, /<script type="module" src="\/src\/main\.js"><\/script>/);
-  for (const html of [home, script]) {
-    assert.ok(html.includes('href="/compare"'));
-    for (const route of sampleRoutes) {
-      assert.ok(html.includes(`href="${route}"`), `homepage is missing ${route}`);
+  assert.ok(home.includes('href="/compare"') && script.includes('href="/compare"'));
+  assert.doesNotMatch(home + script, /href="\/samples\//);
+});
+
+test('every page offers a direct link to the sample catalog', async () => {
+  for (const [route, filename] of pages) {
+    const html = await readFile(path.join(root, filename), 'utf8');
+    const nav = html.match(/<nav class="site-nav"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
+    assert.match(nav ?? '', /<a href="\/samples"(?: aria-current="(?:page|location)")?>Samples<\/a>/, `${route} is missing the Samples link`);
+    assert.doesNotMatch(nav, /<details|href="\/samples\//);
+    assert.equal(nav.includes('href="/samples" aria-current="page"'), route === '/samples');
+    if (sampleRoutes.includes(route)) {
+      assert.match(html, /<p class="breadcrumbs"><a href="\/samples">All samples<\/a><\/p>/);
     }
   }
 });
 
-test('every page offers a Samples dropdown and sample pages mark their current model', async () => {
-  for (const [route, filename] of pages) {
-    const html = await readFile(path.join(root, filename), 'utf8');
-    const dropdown = html.match(/<details class="samples-dropdown">([\s\S]*?)<\/details>/)?.[1];
-    assert.ok(dropdown, `${route} is missing the Samples dropdown`);
-    assert.ok(dropdown.includes('<summary>Samples</summary>'));
-    for (const sample of sampleRoutes) {
-      const link = dropdown.match(/<a href="([^"]+)"([^>]*)>/g)?.find((item) => item.includes(`href="${sample}"`));
-      assert.ok(link, `${route} is missing ${sample} from its dropdown`);
-      assert.equal(link.includes('aria-current="page"'), route === sample, `${route} has the wrong current item`);
-    }
-    if (sampleRoutes.includes(route)) {
-      const related = html.match(/<nav class="sample-related"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
-      for (const sample of sampleRoutes.filter((sample) => sample !== route)) {
-        assert.ok(related?.includes(`href="${sample}"`), `${route} is missing the direct link to ${sample}`);
-      }
-    }
+test('the sample catalog links to each report and records its source and revision', async () => {
+  const html = await readFile(path.join(root, 'public/samples/index.html'), 'utf8');
+  const entries = [...html.matchAll(/<li>([\s\S]*?)<\/li>/g)].map(([, entry]) => entry);
+  assert.equal(entries.length, sampleRoutes.length);
+  for (const route of sampleRoutes) {
+    const entry = entries.find((item) => item.includes(`href="${route}"`));
+    assert.ok(entry, `Missing catalog entry for ${route}`);
+    assert.match(entry, /<p>[^<]+<\/p>/);
+    assert.match(entry, /href="https:\/\/huggingface\.co\/[^"]+"/);
+    assert.match(entry, /<code>[a-f0-9]{40}<\/code>/);
   }
 });
 
@@ -120,7 +123,7 @@ test('internal links on static pages resolve to public routes', async () => {
     for (const href of hrefs) {
       const target = href.split('#')[0].split('?')[0];
       if (!target || target === '/') continue;
-      if (['/icon.svg', '/content.css', '/navigation.css'].includes(target)) {
+      if (target === '/icon.svg' || target === '/content.css') {
         assert.ok(existsSync(path.join(root, 'public', target.slice(1))), `${route} has a broken asset link to ${target}`);
         continue;
       }
