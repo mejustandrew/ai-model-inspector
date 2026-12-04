@@ -432,9 +432,6 @@ app.innerHTML = `
       </div>
     </div>
   </main>
-<footer class="site-footer">
-    <nav aria-label="Footer navigation"><a href="/llm-memory-estimator">Memory Estimator</a><a href="/privacy">Privacy</a></nav>
-  </footer>
 `;
 
 const graphBackground = document.querySelector('#graph-background');

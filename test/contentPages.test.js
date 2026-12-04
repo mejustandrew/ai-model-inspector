@@ -65,12 +65,25 @@ test('inspection links to the comparison tool and keeps the model catalog off th
   assert.doesNotMatch(home + script, /href="\/samples\//);
 });
 
-test('every page offers a direct link to the sample catalog', async () => {
+test('every page uses the same primary and footer navigation', async () => {
+  const linksIn = (nav) => [...(nav ?? '').matchAll(/<a href="([^"]+)"[^>]*>([^<]+)<\/a>/g)]
+    .map(([, href, label]) => [href, label]);
   for (const [route, filename] of pages) {
     const html = await readFile(path.join(root, filename), 'utf8');
     const nav = html.match(/<nav class="site-nav"[^>]*>([\s\S]*?)<\/nav>/)?.[1];
-    assert.match(nav ?? '', /<a href="\/samples"(?: aria-current="(?:page|location)")?>Samples<\/a>/, `${route} is missing the Samples link`);
-    assert.doesNotMatch(nav, /<details|href="\/samples\//);
+    const footer = html.match(/<footer class="site-footer">\s*<nav[^>]*>([\s\S]*?)<\/nav>/)?.[1];
+    assert.deepEqual(linksIn(nav), [
+      ['/', 'Inspect'],
+      ['/compare', 'Compare'],
+      ['/samples', 'Samples'],
+    ], `Primary navigation for ${route}`);
+    assert.deepEqual(linksIn(footer), [
+      ['/docs', 'Docs'],
+      ['/llm-memory-estimator', 'Memory Estimator'],
+      ['/about', 'About'],
+      ['/privacy', 'Privacy'],
+      ['https://github.com/mejustandrew/ai-model-inspector', 'GitHub'],
+    ], `Footer navigation for ${route}`);
     assert.equal(nav.includes('href="/samples" aria-current="page"'), route === '/samples');
     if (sampleRoutes.includes(route)) {
       assert.match(html, /<p class="breadcrumbs"><a href="\/samples">All samples<\/a><\/p>/);
