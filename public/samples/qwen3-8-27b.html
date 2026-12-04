@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Qwen3.8-27B SafeTensors Analysis | AI Model Inspector</title>
+  <meta name="description" content="Explore extracted metadata and tensor descriptors from Qwen3.8-27B, a vision-language model stored across 18 BF16 SafeTensors shards.">
+  <meta name="robots" content="index,follow">
+  <link rel="canonical" href="https://ai-model-inspector.com/samples/qwen3-8-27b">
+  <meta property="og:type" content="article">
+  <meta property="og:title" content="Qwen3.8-27B SafeTensors Analysis | AI Model Inspector">
+  <meta property="og:description" content="Explore extracted metadata and tensor descriptors from Qwen3.8-27B, a vision-language model stored across 18 BF16 SafeTensors shards.">
+  <meta property="og:url" content="https://ai-model-inspector.com/samples/qwen3-8-27b">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Qwen3.8-27B SafeTensors Analysis | AI Model Inspector">
+  <meta name="twitter:description" content="Explore extracted metadata and tensor descriptors from Qwen3.8-27B, a vision-language model stored across 18 BF16 SafeTensors shards.">
+  <link rel="icon" href="/icon.svg">
+  <link rel="stylesheet" href="/content.css">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Qwen3.8-27B SafeTensors Analysis | AI Model Inspector","url":"https://ai-model-inspector.com/samples/qwen3-8-27b","description":"Explore extracted metadata and tensor descriptors from Qwen3.8-27B, a vision-language model stored across 18 BF16 SafeTensors shards.","about":{"@id":"https://ai-model-inspector.com/#application"}}</script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/">AI Model Inspector</a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="/">Inspect</a>
+      <a href="/compare">Compare</a>
+      <a href="/docs">Docs</a>
+    </nav>
+  </header>
+  <main class="page">
+    <article class="article">
+      <p class="eyebrow">Sample inspection</p>
+      <h1>Qwen3.8-27B</h1>
+      <p class="lede">This vision-language model is stored across 18 SafeTensors shards. The inspector matched all 1,199 tensor descriptors to the index and reported no warnings.</p>
+
+      <h2 id="files">Model files</h2>
+      <p>The <code>model.safetensors.index.json</code> file maps each tensor name to its shard. The inspector reads the index and shard headers to check the tensor mappings and byte ranges.</p>
+      <table>
+        <thead><tr><th scope="col">Measurement</th><th scope="col">Value</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">SafeTensors shards</th><td>18</td></tr>
+          <tr><th scope="row">Shard files on disk</th><td>55,563,006,776 bytes (51.75 GiB)</td></tr>
+          <tr><th scope="row">Tensor data declared by the index</th><td>55,562,855,904 bytes</td></tr>
+          <tr><th scope="row">Tensor descriptors</th><td>1,199, all BF16</td></tr>
+        </tbody>
+      </table>
+      <p>The combined shard size includes the headers. The tensor data total counts only the bytes described by the tensor entries.</p>
+
+      <h2 id="architecture">Architecture</h2>
+      <p>The accompanying <code>config.json</code> declares <code>Qwen3_5ForConditionalGeneration</code>. The text stack has 64 layers with a hidden width of 5,120 and a declared context of 262,144 tokens. Three linear-attention layers alternate with one full-attention layer, for 48 linear-attention and 16 full-attention layers.</p>
+      <p>The vision encoder declares 27 blocks, a hidden width of 1,152, and an output width of 5,120. The shard headers also include tensors for multi-token prediction under the <code>mtp.</code> prefix.</p>
+
+      <h2 id="tensors">Example tensor descriptors</h2>
+      <table>
+        <thead><tr><th scope="col">Tensor</th><th scope="col">Shape</th><th scope="col">Type</th><th scope="col">Shard</th></tr></thead>
+        <tbody>
+          <tr><th scope="row"><code>model.language_model.embed_tokens.weight</code></th><td>248,320 × 5,120</td><td>BF16</td><td>3</td></tr>
+          <tr><th scope="row"><code>model.language_model.layers.0.linear_attn.in_proj_qkv.weight</code></th><td>10,240 × 5,120</td><td>BF16</td><td>1</td></tr>
+          <tr><th scope="row"><code>model.language_model.layers.3.self_attn.q_proj.weight</code></th><td>12,288 × 5,120</td><td>BF16</td><td>1</td></tr>
+          <tr><th scope="row"><code>model.visual.patch_embed.proj.weight</code></th><td>1,152 × 3 × 2 × 16 × 16</td><td>BF16</td><td>1</td></tr>
+          <tr><th scope="row"><code>mtp.fc.weight</code></th><td>5,120 × 10,240</td><td>BF16</td><td>18</td></tr>
+        </tbody>
+      </table>
+
+      <h2 id="source">Inspect the files</h2>
+      <p><a href="/#upload-panel">Open the inspector</a> and select the index and all 18 shards together, or choose the folder containing them. The inspector groups them into one report.</p>
+      <p>The tensor descriptors came from the index and headers at local revision <code>3756181</code>. The architecture values came from <code>config.json</code>. <a href="https://huggingface.co/Qwen/Qwen3.8-27B">Qwen’s public model repository</a>.</p>
+      <p>See also the <a href="/samples/nvidia-nemotron-3-5-bolt-e4b-4gb">Nemotron GGUF sample</a>.</p>
+    </article>
+    <nav class="article-nav" aria-label="On this page">
+      <strong>On this page</strong>
+      <a href="#files">Model files</a>
+      <a href="#architecture">Architecture</a>
+      <a href="#tensors">Example tensor descriptors</a>
+      <a href="#source">Inspect the files</a>
+    </nav>
+  </main>
+  <footer class="site-footer">
+    <nav aria-label="Footer">
+      <a href="/">Inspector</a><a href="/compare">Compare</a><a href="/docs">Documentation</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="https://github.com/mejustandrew/ai-model-inspector">GitHub</a>
+    </nav>
+  </footer>
+</body>
+</html>
