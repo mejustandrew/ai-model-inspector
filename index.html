@@ -44,16 +44,29 @@
       </nav>
     </header>
     <div id="app">
+      <div class="app-controls" aria-hidden="true">
+        <button class="theme-toggle" type="button" tabindex="-1"><span class="theme-toggle-icon">&#9681;</span></button>
+        <button class="motion-toggle" type="button" tabindex="-1"><span class="motion-toggle-icon">&#10043;</span></button>
+      </div>
       <main class="shell">
         <div class="home-description">
           <p>Inspect model metadata, tensors, and graph structure directly in your browser.</p>
           <p><a href="/docs/file-formats">Supported formats</a> &middot; <a href="/samples">explore sample reports</a></p>
         </div>
-        <div class="dropzone-empty">
-          <h1 class="dropzone-title">Inspect a model</h1>
-          <p>Drop model files or a folder here.</p>
-        </div>
-
+        <section class="panel upload-panel">
+          <div class="upload-dropzones">
+            <div class="upload-slot">
+              <div class="dropzone">
+                <div class="dropzone-empty">
+                  <h1 class="dropzone-title">Inspect a model</h1>
+                  <p>Drop model files or a folder here.</p>
+                </div>
+                <div class="model-actions"><button type="button" tabindex="-1">Choose model</button></div>
+              </div>
+            </div>
+          </div>
+          <div class="upload-hint"><span>Files stay on your device.</span></div>
+        </section>
       </main>
     </div>
     <aside class="featured-content" aria-labelledby="featured-content-title">
