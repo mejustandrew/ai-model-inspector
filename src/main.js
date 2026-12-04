@@ -484,12 +484,12 @@ app.innerHTML = `
             </a>
           </p>
           <p class="intro-note">No account or installation required.</p>
-          <p class="intro-note">AI Model Inspector is an open-source browser tool. Part of the <a href="https://pragmaones.com/">Pragmaones suite</a>.</p>
+          <p class="intro-note">AI Model Inspector is an open-source browser tool. Part of the <a href="https://pragmaones.com/" rel="noopener" target="_blank">Pragmaones suite</a>.</p>
         </section>
     </div>`}
   </main>
 <footer class="site-footer">
-    <nav aria-label="Footer navigation"><a href="/gguf-viewer">GGUF viewer</a><a href="/onnx-viewer">ONNX viewer</a><a href="/llm-memory-estimator">Memory Estimator</a><a href="/docs">Documentation</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="https://github.com/mejustandrew/ai-model-inspector">GitHub</a></nav>
+    <nav aria-label="Footer navigation"><a href="/gguf-viewer">GGUF viewer</a><a href="/onnx-viewer">ONNX viewer</a><a href="/llm-memory-estimator">Memory Estimator</a><a href="/docs">Documentation</a><a href="/about">About</a><a href="/privacy">Privacy</a><a href="https://github.com/mejustandrew/ai-model-inspector" rel="noopener" target="_blank">GitHub</a></nav>
   </footer>
 `;
 

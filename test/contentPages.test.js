@@ -87,16 +87,38 @@ test('the sample catalog links to each report and records its source and revisio
     assert.ok(entry, `Missing catalog entry for ${route}`);
     assert.match(entry, /<p>[^<]+<\/p>/);
     const source = entry.match(/href="(https:\/\/huggingface\.co\/[^"]+)"/)?.[1];
-    const revision = entry.match(/<a href="([^"]+)"><code>([a-f0-9]{40})<\/code><\/a>/);
+    const revision = entry.match(/<a href="([^"]+)"[^>]*><code>([a-f0-9]{40})<\/code><\/a>/);
     assert.ok(source && revision, `${route} is missing the source or revision link`);
     const [, revisionUrl, sha] = revision;
     assert.equal(revisionUrl, `${source}/commit/${sha}`);
     const report = await readFile(path.join(root, filename), 'utf8');
-    assert.ok(report.includes(`href="${revisionUrl}"><code>${sha.slice(0, 7)}</code>`));
+    const revisionLine = report.match(/<\/h1>\s*<p class="sample-revision">Revision <a href="([^"]+)"[^>]*><code>([a-f0-9]{7})<\/code><\/a><\/p>/);
+    assert.deepEqual(revisionLine?.slice(1), [revisionUrl, sha.slice(0, 7)], `${route} should link its revision just below the title`);
+    assert.equal(report.split(revisionUrl).length, 2, `${route} should link its revision once`);
     const related = report.match(/<nav class="sample-related" aria-labelledby="other-models-heading">([\s\S]*?)<\/nav>/);
     assert.ok(related && related.index > report.indexOf('</article>'), `${route} should show related models outside the report`);
     assert.match(related[1], /id="other-models-heading">Other models in the collection<\/h2>/);
     assert.ok(sampleRoutes.some((sample) => sample !== route && related[1].includes(`href="${sample}"`)));
+  }
+});
+
+test('external links open in a new tab and internal links stay in the current tab', async () => {
+  const site = 'https://ai-model-inspector.com';
+  const filenames = [...pages.map(([, filename]) => filename), 'src/main.js'];
+  for (const filename of filenames) {
+    const html = await readFile(path.join(root, filename), 'utf8');
+    for (const [anchor, href] of html.matchAll(/<a\b[^>]*\bhref="([^"]+)"[^>]*>/g)) {
+      const url = new URL(href, site);
+      if (url.protocol !== 'https:' && url.protocol !== 'http:') continue;
+      const context = `${filename} links to ${href}`;
+      if (url.origin === site) {
+        assert.doesNotMatch(anchor, /\btarget="_blank"/, context);
+      } else {
+        assert.match(anchor, /\btarget="_blank"/, context);
+        const rel = anchor.match(/\brel="([^"]*)"/)?.[1].split(/\s+/) ?? [];
+        assert.ok(rel.includes('noopener') || rel.includes('noreferrer'), context);
+      }
+    }
   }
 });
 
